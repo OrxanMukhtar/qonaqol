@@ -10,9 +10,9 @@ React və Vite ilə elan kataloqu. Vercel üçün `api/catalog.js` server funksi
 
 `DATABASE_URL` təyin edilmədikdə nümunə kataloq istifadə olunur. Postgres üçün `data/schema.sql` cədvəli yaradır. Kataloq sənədləri `catalog_listings.document` sütununda saxlanılır.
 
-## Hazırkı vəziyyət
+## Nümayiş rejimi
 
-Kataloq, xəritə, sevimlilər, qiymət təqvimi və brauzerdə saxlanan elan qaralamaları React-dədir. Hesablar, elan idarəsi, foto saxlama, qonaqlama təsdiqi və rəylər üçün tam server inteqrasiyası hələ tamamlanmayıb. Bu versiyanı tam sistem kimi yayımlamayın.
+Profil yaratma və seçmə, ev sahibi kabineti, elan yerləşdirmə və redaktə, foto, xəritə, təqvim, qonaqlama təsdiqi və rəylər brauzerin IndexedDB yaddaşında işləyir. Bu profillər həqiqi giriş hesabları deyil və cihazlar arasında paylaşılmır. Real istifadəyə keçid üçün ortaq hesab, elan və foto xidmətləri hələ lazımdır.
 
 ## QA planı
 
