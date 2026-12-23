@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>QonaqOl.az — Bölgələrdə Günlük Kirayə Evlər</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .skeleton { background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .sheet-enter { animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .pulse-dot { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.2); } }
+    .leaflet-popup-content-wrapper { border-radius: 14px; padding: 0; overflow: hidden; }
+    .leaflet-popup-content { margin: 0; }
+  </style>
+</head>
+<body class="pb-24 md:pb-10">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 cursor-pointer" onclick="switchTab('explore')">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">Q</div>
+        <div class="leading-tight">
+          <div class="font-extrabold text-lg tracking-tight text-slate-900">QonaqOl<span class="text-emerald-600">.az</span></div>
+          <div class="text-[10px] font-medium text-slate-500 hidden sm:block">0% komissiya • Birbaşa ev sahibi</div>
+        </div>
+      </div>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+        <button onclick="switchTab('explore')" id="nav-explore" class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-white shadow-sm text-slate-900">Elanlar</button>
+        <button onclick="switchTab('favorites')" id="nav-favorites" class="px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+          Sevimlilər <span id="fav-count-desk" class="bg-rose-500 text-white text-[10px] px-1.5 py-0.5 rounded-full hidden">0</span>
+        </button>
+        <button onclick="switchTab('host')" id="nav-host" class="px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900">Ev sahibi</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button id="auth-button" onclick="openAuthModal()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700">Giriş / Qeydiyyat</button>
+        <button id="logout-button" onclick="logoutUser()" class="hidden px-3 py-2 rounded-xl text-xs font-semibold text-slate-500">Çıxış</button>
+        <button onclick="openNewListingModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>Elan ver</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 pt-4">
+
+    <!-- EXPLORE VIEW -->
+    <section id="view-explore">
+      <!-- Search & View Toggle -->
+      <div class="flex flex-col md:flex-row gap-3 mb-4">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="search-input" type="text" placeholder="Bölgə, ev adı və ya özəllik axtar (məs. Qəbələ, hovuz)..."
+            oninput="applyFilters()"
+            class="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm" />
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openFilterSheet()" class="flex-1 md:flex-none px-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 shadow-sm hover:bg-slate-50">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i> Filtr
+          </button>
+          <div class="flex bg-white border border-slate-200 p-1 rounded-2xl shadow-sm">
+            <button onclick="setDisplayMode('grid')" id="btn-mode-grid" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white flex items-center gap-1.5">
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Siyahı
+            </button>
+            <button onclick="setDisplayMode('map')" id="btn-mode-map" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+              <i data-lucide="map" class="w-3.5 h-3.5"></i> Xəritə
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Chips (Drive time & Tags) -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-2">
+        <button onclick="toggleQuickRegion('Hamısı')" class="quick-chip region-chip active shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white">Hamısı</button>
+        <button onclick="toggleQuickDrive('2h')" id="chip-2h" class="quick-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 flex items-center gap-1">
+          <i data-lucide="clock" class="w-3 h-3 text-emerald-600"></i> 2 saata çatılan
+        </button>
+        <button onclick="toggleQuickDrive('3h')" id="chip-3h" class="quick-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 flex items-center gap-1">
+          <i data-lucide="car" class="w-3 h-3 text-emerald-600"></i> 3 saata çatılan
+        </button>
+        <button onclick="toggleQuickTag('Qızdırılan hovuz')" class="quick-chip tag-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700">Qızdırılan hovuz</button>
+        <button onclick="toggleQuickTag('Manqal/Samovar')" class="quick-chip tag-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700">Manqal/Samovar</button>
+        <button onclick="toggleQuickTag('Ailələr üçün')" class="quick-chip tag-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700">Ailələr üçün</button>
+        <button onclick="toggleQuickTag('Təsdiqlənmiş ev')" class="quick-chip tag-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700">Təsdiqlənmiş ev</button>
+      </div>
+
+      <!-- Result Count & Sort -->
+      <div class="flex items-center justify-between mb-4">
+        <p class="text-xs sm:text-sm text-slate-600"><strong id="result-count" class="text-slate-900">0</strong> ev tapıldı</p>
+        <select id="sort-select" onchange="applyFilters()" class="text-xs sm:text-sm font-medium bg-transparent border-none text-slate-700 focus:outline-none cursor-pointer">
+          <option value="featured">Əvvəlcə VIP / Premium</option>
+          <option value="price-asc">Qiymət: ucuzdan bahaya</option>
+          <option value="price-desc">Qiymət: bahadan ucuza</option>
+          <option value="rating">Ən yüksək reytinq</option>
+          <option value="newest">Ən yeni / yenilənən</option>
+        </select>
+      </div>
+
+      <!-- Grid View -->
+      <div id="listings-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <!-- Map View -->
+      <div id="map-container" class="hidden rounded-3xl overflow-hidden border border-slate-200 shadow-sm bg-white">
+        <div id="map" class="w-full h-[65vh] z-10"></div>
+      </div>
+    </section>
+
+    <!-- FAVORITES VIEW -->
+    <section id="view-favorites" class="hidden">
+      <div class="mb-5">
+        <h1 class="text-xl font-extrabold text-slate-900">Sevimli evlərim</h1>
+        <p class="text-sm text-slate-500">Bəyəndiyiniz elanlar burada saxlanılır.</p>
+      </div>
+      <div id="favorites-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- HOST DASHBOARD VIEW -->
+    <section id="view-host" class="hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div>
+          <h1 class="text-xl font-extrabold text-slate-900">Ev sahibi kabineti</h1>
+          <p class="text-sm text-slate-500">Günlük qiymətləri, boş günləri və elan təşviqlərini idarə edin.</p>
+        </div>
+        <button onclick="openNewListingModal()" class="bg-slate-900 text-white text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2">
+          <i data-lucide="plus" class="w-4 h-4"></i> Yeni elan əlavə et
+        </button>
+      </div>
+      <div id="host-listings" class="space-y-4"></div>
+    </section>
+
+  </main>
+
+  <!-- Floating Compare Pill -->
+  <div id="compare-pill" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 hidden">
+    <button onclick="openCompareModal()" class="bg-slate-900 text-white px-5 py-3 rounded-full shadow-xl flex items-center gap-2.5 text-sm font-semibold hover:bg-slate-800 transition">
+      <i data-lucide="scale" class="w-4 h-4 text-emerald-400"></i>
+      <span>Müqayisə et (<span id="compare-count">0</span>/3)</span>
+    </button>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 px-2 py-2 flex items-center justify-around">
+    <button onclick="switchTab('explore')" id="mob-explore" class="flex flex-col items-center gap-0.5 text-emerald-600">
+      <i data-lucide="compass" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold">Elanlar</span>
+    </button>
+    <button onclick="switchTab('favorites')" id="mob-favorites" class="relative flex flex-col items-center gap-0.5 text-slate-500">
+      <i data-lucide="heart" class="w-5 h-5"></i>
+      <span id="fav-count-mob" class="absolute -top-1 -right-1 bg-rose-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center hidden">0</span>
+      <span class="text-[10px] font-medium">Sevimlilər</span>
+    </button>
+    <button onclick="openNewListingModal()" class="flex flex-col items-center gap-0.5 text-slate-500">
+      <i data-lucide="plus-square" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">Elan ver</span>
+    </button>
+    <button onclick="switchTab('host')" id="mob-host" class="flex flex-col items-center gap-0.5 text-slate-500">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">Ev sahibi</span>
+    </button>
+  </nav>
+
+  <!-- Listing Detail Bottom Sheet / Modal -->
+  <div id="detail-modal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden flex items-end md:items-center justify-center">
+    <div id="detail-sheet" class="bg-white w-full md:max-w-3xl max-h-[92vh] rounded-t-3xl md:rounded-3xl overflow-hidden flex flex-col sheet-enter">
+      <!-- Handle for mobile -->
+      <div class="md:hidden w-full flex justify-center pt-2.5 pb-1" onclick="closeDetailModal()">
+        <div class="w-12 h-1.5 bg-slate-300 rounded-full"></div>
+      </div>
+      <div id="detail-content" class="overflow-y-auto flex-1 pb-24"></div>
+      <!-- Sticky Bottom Action Bar -->
+      <div id="detail-sticky-bar" class="sticky bottom-0 bg-white border-t border-slate-200 px-4 py-3 flex items-center justify-between gap-3"></div>
+    </div>
+  </div>
+
+  <!-- Host Calendar & Dynamic Pricing Modal -->
+  <div id="host-cal-modal" class="fixed inset-0 z-50 bg-black/50 hidden flex items-end md:items-center justify-center">
+    <div class="bg-white w-full md:max-w-xl max-h-[90vh] rounded-t-3xl md:rounded-3xl overflow-y-auto p-5 sheet-enter">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-extrabold text-lg text-slate-900">Təqvim və Günlük Qiymətlər</h3>
+          <p id="host-cal-subtitle" class="text-xs text-slate-500"></p>
+        </div>
+        <button onclick="closeHostCalModal()" class="p-2 rounded-full hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl mb-4">
+        <button id="cal-mode-status" onclick="setHostCalMode('status')" class="py-2 rounded-lg text-xs font-bold bg-white shadow-sm text-slate-900">1. Günləri Bağla / Aç</button>
+        <button id="cal-mode-price" onclick="setHostCalMode('price')" class="py-2 rounded-lg text-xs font-bold text-slate-600">2. Günlük Qiymət Təyin et</button>
+      </div>
+
+      <div id="host-price-input-wrap" class="hidden mb-4 bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center justify-between gap-3">
+        <div class="text-xs text-emerald-900 font-medium">Seçdiyiniz günə bu qiymət yazılacaq:</div>
+        <div class="flex items-center gap-1">
+          <input id="host-custom-price" type="number" value="250" min="10" class="w-24 px-2.5 py-1.5 rounded-lg border border-emerald-300 text-sm font-bold text-right bg-white" />
+          <span class="font-bold text-sm text-emerald-900">₼</span>
+        </div>
+      </div>
+
+      <div id="host-cal-grid" class="grid grid-cols-7 gap-1.5 mb-4"></div>
+      <div class="flex items-center justify-between text-[11px] text-slate-500 border-t pt-3">
+        <div class="flex items-center gap-3">
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-100 border border-emerald-300"></span> Boş</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-rose-100 border border-rose-300"></span> Dolu</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-amber-100 border border-amber-400"></span> Xüsusi qiymət</span>
+        </div>
+        <button onclick="closeHostCalModal()" class="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-semibold">Yadda saxla və Bağla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter Bottom Sheet -->
+  <div id="filter-modal" class="fixed inset-0 z-50 bg-black/50 hidden flex items-end md:items-center justify-center">
+    <div class="bg-white w-full md:max-w-md rounded-t-3xl md:rounded-3xl p-5 sheet-enter">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-extrabold text-lg">Ətraflı filtr</h3>
+        <button onclick="closeFilterSheet()" class="p-2 rounded-full hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs font-bold text-slate-700 block mb-1.5">Bölgə</label>
+          <select id="filter-region" class="w-full p-2.5 rounded-xl border border-slate-200 text-sm">
+            <option value="Hamısı">Bütün bölgələr</option>
+            <option value="Qəbələ">Qəbələ</option>
+            <option value="Quba">Quba</option>
+            <option value="Qusar">Qusar</option>
+            <option value="Şəki">Şəki</option>
+            <option value="İsmayıllı">İsmayıllı</option>
+            <option value="Lənkəran">Lənkəran</option>
+            <option value="Şamaxı">Şamaxı</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-700 block mb-1.5">Ev tipi</label>
+          <select id="filter-type" class="w-full p-2.5 rounded-xl border border-slate-200 text-sm">
+            <option value="Hamısı">Hamısı</option>
+            <option value="A-frame">A-frame</option>
+            <option value="Villa">Villa</option>
+            <option value="Kottec">Kottec</option>
+            <option value="Kənd evi">Kənd evi</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-700 block mb-1.5">Maksimum gecəlik qiymət: <span id="max-price-label" class="text-emerald-600">600 ₼</span></label>
+          <input id="filter-max-price" type="range" min="50" max="1000" step="10" value="600" oninput="document.getElementById('max-price-label').innerText = this.value + ' ₼'" class="w-full accent-emerald-600" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="text-xs font-bold text-slate-700 block mb-1.5">Minimum qonaq yeri</label><input id="filter-guests" type="number" min="1" placeholder="Fərqi yoxdur" class="w-full p-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+          <div><label class="text-xs font-bold text-slate-700 block mb-1.5">Minimum reytinq</label><select id="filter-rating" class="w-full p-2.5 rounded-xl border border-slate-200 text-sm"><option value="0">Hamısı</option><option value="4">4+ ulduz</option><option value="4.5">4.5+ ulduz</option></select></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3 mt-6">
+        <button onclick="resetFilters()" class="py-3 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700">Sıfırla</button>
+        <button onclick="applyFilters(); closeFilterSheet();" class="py-3 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Tətbiq et</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="auth-modal" class="fixed inset-0 z-[80] bg-black/50 hidden flex items-end md:items-center justify-center p-3">
+    <div class="bg-white w-full md:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl md:rounded-3xl p-5 sheet-enter">
+      <div class="flex items-center justify-between mb-4"><div><h3 id="auth-title" class="font-extrabold text-lg">Hesaba daxil ol</h3><p class="text-xs text-slate-500 mt-1">Elanlara baxış sərbəstdir. Əlaqə üçün qonaq, elan yerləşdirmək üçün ev sahibi hesabı lazımdır.</p></div><button onclick="closeAuthModal()" class="p-2 rounded-full hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl mb-4"><button id="auth-tab-login" onclick="setAuthMode('login')" class="py-2 rounded-lg text-xs font-bold bg-white shadow-sm">Daxil ol</button><button id="auth-tab-register" onclick="setAuthMode('register')" class="py-2 rounded-lg text-xs font-bold text-slate-600">Qeydiyyat</button></div>
+      <form onsubmit="handleAuth(event)" class="space-y-3">
+        <div id="auth-role-wrap"><label class="text-xs font-bold text-slate-700 block mb-1.5">Hesab növü</label><div class="grid grid-cols-2 gap-2"><label class="border rounded-xl p-3 cursor-pointer"><input type="radio" name="auth-role" value="guest" checked onchange="updateAuthRole()" /> <b class="text-sm">Qonaq</b><small class="block text-[10px] text-slate-500 mt-1">Evləri axtarır, tarix soruşur və ev sahibi ilə əlaqə saxlayır.</small></label><label class="border rounded-xl p-3 cursor-pointer"><input type="radio" name="auth-role" value="host" onchange="updateAuthRole()" /> <b class="text-sm">Ev sahibi</b><small class="block text-[10px] text-slate-500 mt-1">Elan yerləşdirir, qiymət və təqvimi idarə edir, qonaqlamanı təsdiqləyir.</small></label></div></div>
+        <div id="auth-name-wrap"><label class="text-xs font-bold text-slate-700">Ad və soyad</label><input id="auth-name" required autocomplete="name" class="w-full mt-1 p-2.5 border rounded-xl text-sm" placeholder="Ad Soyad" /></div>
+        <div><label class="text-xs font-bold text-slate-700">Telefon nömrəsi</label><input id="auth-phone" type="tel" required autocomplete="tel" pattern="[+0-9 ()-]{9,18}" placeholder="+994 50 123 45 67" class="w-full mt-1 p-2.5 border rounded-xl text-sm" /></div>
+        <div id="auth-host-brand-wrap" class="hidden"><label class="text-xs font-bold text-slate-700">Ev sahibi / profil adı</label><input id="auth-host-brand" class="w-full mt-1 p-2.5 border rounded-xl text-sm" placeholder="Məs: Qəbələ Panorama Evləri" /></div>
+        <div><label class="text-xs font-bold text-slate-700">Şifrə</label><input id="auth-password" type="password" required minlength="8" autocomplete="current-password" class="w-full mt-1 p-2.5 border rounded-xl text-sm" placeholder="Ən azı 8 simvol" /></div>
+        <p id="auth-message" class="hidden text-xs text-rose-700"></p>
+        <button id="auth-submit" type="submit" class="w-full py-3 bg-emerald-600 text-white rounded-xl font-bold text-sm">Daxil ol</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- New Listing Modal (Fixed Base Price Required) -->
+  <div id="new-listing-modal" class="fixed inset-0 z-50 bg-black/50 hidden flex items-end md:items-center justify-center">
+    <div class="bg-white w-full md:max-w-lg max-h-[90vh] rounded-t-3xl md:rounded-3xl overflow-y-auto p-5 sheet-enter">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-extrabold text-lg">Yeni elan yerləşdir</h3>
+        <button onclick="closeNewListingModal()" class="p-2 rounded-full hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="submitNewListing(event)" class="space-y-3">
+        <div>
+          <label class="text-xs font-bold text-slate-700">Evin adı *</label>
+          <input id="new-title" required placeholder="Məs: Qəbələdə Panorama A-Frame" class="w-full mt-1 p-2.5 border border-slate-200 rounded-xl text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-slate-700">Bölgə *</label>
+            <select id="new-region" class="w-full mt-1 p-2.5 border border-slate-200 rounded-xl text-sm">
+              <option>Qəbələ</option><option>Quba</option><option>Qusar</option><option>Şəki</option><option>İsmayıllı</option><option>Lənkəran</option><option>Şamaxı</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700">Ev tipi *</label>
+            <select id="new-type" class="w-full mt-1 p-2.5 border border-slate-200 rounded-xl text-sm">
+              <option>A-frame</option><option>Villa</option><option>Kottec</option><option>Kənd evi</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-slate-700">Stabil baza qiymət (₼ / gecə) *</label>
+            <input id="new-price" type="number" min="20" required placeholder="150" class="w-full mt-1 p-2.5 border border-slate-200 rounded-xl text-sm" />
+            <p class="text-[10px] text-slate-500 mt-0.5">Sonradan kabinetdə hər günə fərqli qiymət verə bilərsiniz.</p>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700">Qonaq sayı *</label>
+            <input id="new-guests" type="number" min="1" max="20" required value="4" class="w-full mt-1 p-2.5 border border-slate-200 rounded-xl text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-700">Əlaqə nömrəsi (WhatsApp) *</label>
+          <input id="new-phone" required readonly placeholder="Ev sahibi hesabındakı nömrə" class="w-full mt-1 p-2.5 border border-slate-200 rounded-xl text-sm bg-slate-50" /><p class="text-[10px] text-slate-500 mt-1">Əlaqə nömrəsi ev sahibi profilindən götürülür.</p>
+        </div>
+        <div>
+          <label for="new-images" class="text-xs font-bold text-slate-700">Evin şəkilləri (1–5) *</label>
+          <input id="new-images" type="file" accept="image/*" multiple required onchange="previewListingImages(this.files)" class="w-full mt-1 p-2.5 border border-slate-200 rounded-xl text-xs bg-white" />
+          <p class="text-[10px] text-slate-500 mt-1">Şəkillər elanla saxlanmazdan əvvəl kiçildilir. Hər fayl maksimum 8 MB.</p>
+          <div id="new-image-preview" class="grid grid-cols-3 sm:grid-cols-5 gap-2 mt-2"></div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 p-3 bg-slate-50">
+          <label class="text-xs font-bold text-slate-700">Evin xəritədə yeri *</label>
+          <p class="text-[11px] text-slate-500 mt-1">Xəritəni açıb evin yerinə toxunun. Seçilmiş koordinat elan kartında və ümumi xəritədə istifadə olunacaq.</p>
+          <div class="flex flex-wrap gap-2 mt-2"><button type="button" onclick="openLocationPicker()" class="px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold">Xəritədə yeri seç</button><button type="button" onclick="markCurrentLocation()" class="px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-bold">Mənim yerimi işarələ</button></div>
+          <span id="location-status" class="ml-2 text-xs text-slate-500">Yer seçilməyib</span>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-700">Qısa təsvir</label>
+          <textarea id="new-desc" rows="2" placeholder="Hovuz, manqal, dağ mənzərəsi..." class="w-full mt-1 p-2.5 border border-slate-200 rounded-xl text-sm"></textarea>
+        </div>
+        <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm mt-2">Pulsuz dərc et (0% komissiya)</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="location-picker-modal" class="fixed inset-0 z-[70] bg-black/60 hidden items-center justify-center p-3">
+    <div class="bg-white w-full max-w-3xl rounded-2xl p-4">
+      <div class="flex justify-between items-center mb-2"><div><h3 class="font-extrabold">Evin yerini seçin</h3><p id="picker-coords" class="text-xs text-slate-500">Xəritəyə toxunun</p></div><button type="button" onclick="closeLocationPicker()" class="px-3 py-2 rounded-lg bg-slate-100">Bağla</button></div>
+      <div id="location-picker-map" class="w-full h-[60vh] rounded-xl"></div>
+      <button type="button" onclick="confirmLocation()" class="mt-3 w-full py-3 rounded-xl bg-emerald-600 text-white font-bold">Bu yeri təsdiqlə</button>
+    </div>
+  </div>
+
+  <!-- Compare Modal -->
+  <div id="compare-modal" class="fixed inset-0 z-50 bg-black/50 hidden flex items-end md:items-center justify-center">
+    <div class="bg-white w-full md:max-w-3xl max-h-[85vh] rounded-t-3xl md:rounded-3xl overflow-y-auto p-5 sheet-enter">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-extrabold text-lg">Evlərin müqayisəsi</h3>
+        <button onclick="document.getElementById('compare-modal').classList.add('hidden')" class="p-2 rounded-full hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="compare-table-wrap" class="overflow-x-auto"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-20 right-4 z-[60] bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl hidden"></div>
+
+  <script>
+    // Firebase-ready Storage Service (Currently uses localStorage)
+    const STORAGE_KEY = 'qonaqol_az_v2_data';
+    const FAV_KEY = 'qonaqol_az_v2_favs';
+    const USERS_KEY='qonaqol_users_v1', SESSION_KEY='qonaqol_session_v1';
+
+    const DEFAULT_LISTINGS = [
+      {
+        id: 1, title: "Dağ Mənzərəli Premium A-Frame", region: "Qəbələ", type: "A-frame",
+        basePrice: 180, weekendPrice: 220, guests: 4, rating: 4.9, reviews: 42,
+        driveHours: 2.8, lat: 40.9814, lng: 47.8458, phone: "994501112233",
+        tier: "premium", verified: true, calendarUpdatedHoursAgo: 3,
+        tags: ["Qızdırılan hovuz", "Manqal/Samovar", "Ailələr üçün", "Təsdiqlənmiş ev"],
+        desc: "Qəbələnin Vəndam qəsəbəsində, meşə kənarında yerləşən istilik sistemli hovuzlu A-frame ev.",
+        images: [
+          "https://images.unsplash.com/photo-1510798831971-661eb04b3739?w=800&q=80",
+          "https://images.unsplash.com/photo-1542718610-a1d656d1884c?w=800&q=80",
+          "https://images.unsplash.com/photo-1587061949409-02df41d5e562?w=800&q=80"
+        ],
+        bookedDates: [], customPrices: {}
+      },
+      {
+        id: 2, title: "Quba Qəçrəş Meşə Kotteci", region: "Quba", type: "Kottec",
+        basePrice: 130, weekendPrice: 160, guests: 6, rating: 4.8, reviews: 29,
+        driveHours: 2.0, lat: 41.3611, lng: 48.5134, phone: "994552223344",
+        tier: "vip", verified: true, calendarUpdatedHoursAgo: 8,
+        tags: ["Manqal/Samovar", "Ailələr üçün", "Təsdiqlənmiş ev"],
+        desc: "Bakıdan cəmi 2 saatlıq məsafədə, çay kənarında geniş həyətli və samovarlı kottec.",
+        images: [
+          "https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?w=800&q=80",
+          "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=800&q=80"
+        ],
+        bookedDates: [], customPrices: {}
+      },
+      {
+        id: 3, title: "Şahdağ Yaxınlığı Lüks Villa", region: "Qusar", type: "Villa",
+        basePrice: 320, weekendPrice: 380, guests: 8, rating: 5.0, reviews: 18,
+        driveHours: 2.4, lat: 41.4275, lng: 48.4302, phone: "994513334455",
+        tier: "premium", verified: true, calendarUpdatedHoursAgo: 1,
+        tags: ["Qızdırılan hovuz", "Manqal/Samovar", "Ailələr üçün", "Təsdiqlənmiş ev"],
+        desc: "Şahdağ yolunun üstündə 4 yataq otaqlı, qapalı qızdırılan hovuzlu və şöminəli villa.",
+        images: [
+          "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800&q=80",
+          "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800&q=80"
+        ],
+        bookedDates: [], customPrices: {}
+      },
+      {
+        id: 4, title: "Şəki Kiş Kənd Evi", region: "Şəki", type: "Kənd evi",
+        basePrice: 95, weekendPrice: 120, guests: 5, rating: 4.7, reviews: 14,
+        driveHours: 3.8, lat: 41.1919, lng: 47.1706, phone: "994704445566",
+        tier: "standard", verified: false, calendarUpdatedHoursAgo: 36,
+        tags: ["Manqal/Samovar", "Ailələr üçün"],
+        desc: "Tarixi Kiş kəndində meyvə bağı içində sakit və sərin kənd evi.",
+        images: [
+          "https://images.unsplash.com/photo-1588880331179-bc9b93a8cb5e?w=800&q=80",
+          "https://images.unsplash.com/photo-1505843513577-22bb7d21e455?w=800&q=80"
+        ],
+        bookedDates: [], customPrices: {}
+      },
+      {
+        id: 5, title: "İsmayıllı Lahıc Yolu A-Frame", region: "İsmayıllı", type: "A-frame",
+        basePrice: 150, weekendPrice: 185, guests: 4, rating: 4.9, reviews: 21,
+        driveHours: 2.3, lat: 40.7900, lng: 48.1500, phone: "994505556677",
+        tier: "vip", verified: true, calendarUpdatedHoursAgo: 5,
+        tags: ["Qızdırılan hovuz", "Təsdiqlənmiş ev"],
+        desc: "İstilikli açıq hovuz və panoramik dağ mənzərəsi ilə cütlüklər və ailələr üçün ideal.",
+        images: [
+          "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800&q=80",
+          "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&q=80"
+        ],
+        bookedDates: [], customPrices: {}
+      },
+      {
+        id: 6, title: "Şamaxı Mədrəsə Üzüm Bağı Evi", region: "Şamaxı", type: "Kottec",
+        basePrice: 110, weekendPrice: 140, guests: 4, rating: 4.6, reviews: 11,
+        driveHours: 1.8, lat: 40.6314, lng: 48.6414, phone: "994556667788",
+        tier: "standard", verified: true, calendarUpdatedHoursAgo: 12,
+        tags: ["Manqal/Samovar", "Ailələr üçün"],
+        desc: "Bakıdan 1 saat 45 dəqiqəlik məsafədə təmiz hava və sakit istirahət.",
+        images: [
+          "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=800&q=80"
+        ],
+        bookedDates: [], customPrices: {}
+      }
+    ];
+
+    let listings = (JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULT_LISTINGS).map(l => ({ ...l, createdAt: l.createdAt || new Date().toISOString(), updatedAt: l.updatedAt || new Date().toISOString(), reviewsList: l.reviewsList || [] }));
+    let favorites = JSON.parse(localStorage.getItem(FAV_KEY)) || [];
+    let compareIds = [];
+    let quickDriveFilter = null;
+    let quickTagFilter = null;
+    let displayMode = 'grid';
+    let map = null;
+    let mapMarkers = [];
+    let activeDetailId = null;
+    let hostCalListingId = null;
+    let hostCalMode = 'status'; // 'status' or 'price'
+    let cardSlideIndices = {};
+    let pendingLocation = null, pickerMap = null, pickerMarker = null;
+    let guestCalendarOffset = 0, reviewAuthorizationCode = null;
+    let renderTicket = 0;
+    let authMode='login';
+    let authReturnAction=null;
+    let currentUser=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(listings));
+      localStorage.setItem(FAV_KEY, JSON.stringify(favorites));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function getDayStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function getDayPrice(listing, dateStr) {
+      if (listing.customPrices && listing.customPrices[dateStr]) {
+        return Number(listing.customPrices[dateStr]);
+      }
+      const d = new Date(dateStr);
+      const day = d.getDay();
+      if (day === 5 || day === 6 || day === 0) return listing.weekendPrice || Math.round(listing.basePrice * 1.2);
+      return listing.basePrice;
+    }
+
+    function getUsers(){ try{return JSON.parse(localStorage.getItem(USERS_KEY)||'[]');}catch{return [];} }
+    function phoneKey(v){return String(v||'').replace(/\D/g,'');}
+    async function passwordDigest(phone,password){const data=new TextEncoder().encode(`${phone}:${password}:qonaqol-v1`);const hash=await crypto.subtle.digest('SHA-256',data);return Array.from(new Uint8Array(hash)).map(x=>x.toString(16).padStart(2,'0')).join('');}
+    function updateAuthUI(){const b=document.getElementById('auth-button'),out=document.getElementById('logout-button');if(!b||!out)return; if(currentUser){b.innerText=`${currentUser.role==='host'?'Ev sahibi':'Qonaq'}: ${currentUser.role==='host'?(currentUser.brand||currentUser.name):currentUser.name}`;out.classList.remove('hidden');}else{b.innerText='Giriş / Qeydiyyat';out.classList.add('hidden');}}
+    function openAuthModal(mode='login',role='guest'){authMode=mode;document.getElementById('auth-modal').classList.remove('hidden');setAuthMode(mode);if(currentUser){document.getElementById('auth-phone').value=currentUser.phone;document.getElementById('auth-name').value=currentUser.name||'';}const radio=document.querySelector(`input[name="auth-role"][value="${role}"]`);if(radio)radio.checked=true;updateAuthRole();document.getElementById('auth-message').classList.add('hidden');lucide.createIcons();}
+    function closeAuthModal(){document.getElementById('auth-modal').classList.add('hidden');}
+    function setAuthMode(mode){authMode=mode;document.getElementById('auth-title').innerText=mode==='register'?'Qeydiyyat':'Hesaba daxil ol';document.getElementById('auth-name-wrap').classList.toggle('hidden',mode!=='register');document.getElementById('auth-name').required=mode==='register';document.getElementById('auth-role-wrap').classList.toggle('hidden',mode!=='register');document.getElementById('auth-host-brand-wrap').classList.toggle('hidden',mode!=='register'||document.querySelector('input[name="auth-role"]:checked')?.value!=='host');document.getElementById('auth-password').autocomplete=mode==='register'?'new-password':'current-password';document.getElementById('auth-submit').innerText=mode==='register'?'Qeydiyyatdan keç':'Daxil ol';document.getElementById('auth-tab-login').className=mode==='login'?'py-2 rounded-lg text-xs font-bold bg-white shadow-sm':'py-2 rounded-lg text-xs font-bold text-slate-600';document.getElementById('auth-tab-register').className=mode==='register'?'py-2 rounded-lg text-xs font-bold bg-white shadow-sm':'py-2 rounded-lg text-xs font-bold text-slate-600';}
+    function updateAuthRole(){const role=document.querySelector('input[name="auth-role"]:checked')?.value;document.getElementById('auth-host-brand-wrap').classList.toggle('hidden',authMode!=='register'||role!=='host');}
+    async function handleAuth(e){e.preventDefault();const msg=document.getElementById('auth-message'),phone=phoneKey(document.getElementById('auth-phone').value),password=document.getElementById('auth-password').value,users=getUsers();msg.classList.add('hidden');if(phone.length<9){msg.innerText='Telefon nömrəsini düzgün daxil edin.';msg.classList.remove('hidden');return;}try{const hash=await passwordDigest(phone,password);if(authMode==='register'){const role=document.querySelector('input[name="auth-role"]:checked').value,name=document.getElementById('auth-name').value.trim();const existing=users.find(u=>u.phone===phone);if(existing&&existing.passwordHash!==hash){msg.innerText='Bu nömrə ilə hesab mövcuddur. Mövcud şifrənizlə daxil olun.';msg.classList.remove('hidden');return;}if(role==='host'&&!document.getElementById('auth-host-brand').value.trim()){msg.innerText='Ev sahibi profilinin adını yazın.';msg.classList.remove('hidden');return;}currentUser={id:existing?.id||crypto.randomUUID(),phone,role,name,brand:role==='host'?document.getElementById('auth-host-brand').value.trim():''};if(existing){Object.assign(existing,currentUser);existing.passwordHash=hash;}else users.push({...currentUser,passwordHash:hash});localStorage.setItem(USERS_KEY,JSON.stringify(users));}else{const account=users.find(u=>u.phone===phone&&u.passwordHash===hash);if(!account){msg.innerText='Telefon nömrəsi və ya şifrə yanlışdır.';msg.classList.remove('hidden');return;}currentUser={id:account.id,phone:account.phone,role:account.role,name:account.name,brand:account.brand||''};}localStorage.setItem(SESSION_KEY,JSON.stringify(currentUser));updateAuthUI();closeAuthModal();showToast(authMode==='register'?'Qeydiyyat tamamlandı':'Hesaba daxil oldunuz');const next=authReturnAction;authReturnAction=null;if(next==='host'&&currentUser.role==='host')switchTab('host');if(next==='new-listing'&&currentUser.role==='host')openNewListingModal();}catch(err){msg.innerText='Qeydiyyat hazırda işləmədi. Yenidən cəhd edin.';msg.classList.remove('hidden');}}
+    function logoutUser(){currentUser=null;localStorage.removeItem(SESSION_KEY);updateAuthUI();switchTab('explore');showToast('Hesabdan çıxış edildi');}
+
+    function switchTab(tab) {
+      if(tab==='host' && currentUser?.role!=='host') { showToast('Ev sahibi kabineti üçün ev sahibi hesabı ilə daxil olun'); authReturnAction='host'; openAuthModal(currentUser?'register':'login','host'); return; }
+      ['explore', 'favorites', 'host'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (navBtn) {
+          navBtn.className = t === tab
+            ? 'px-4 py-1.5 rounded-lg text-sm font-semibold bg-white shadow-sm text-slate-900 flex items-center gap-1.5'
+            : 'px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+        }
+        const mobBtn = document.getElementById(`mob-${t}`);
+        if (mobBtn) {
+          mobBtn.className = t === tab
+            ? 'relative flex flex-col items-center gap-0.5 text-emerald-600'
+            : 'relative flex flex-col items-center gap-0.5 text-slate-500';
+        }
+      });
+      if (tab === 'favorites') renderFavorites();
+      if (tab === 'host') renderHostDashboard();
+      if (tab === 'explore' && displayMode === 'map') initMap();
+    }
+
+    function updateFavBadges() {
+      const c = favorites.length;
+      ['fav-count-desk', 'fav-count-mob'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.innerText = c; el.classList.toggle('hidden', c === 0); }
+      });
+    }
+
+    function toggleFav(id, e) {
+      if (e) e.stopPropagation();
+      if (favorites.includes(id)) {
+        favorites = favorites.filter(x => x !== id);
+        showToast('Sevimlilərdən silindi');
+      } else {
+        favorites.push(id);
+        showToast('Sevimlilərə əlavə edildi');
+      }
+      saveData();
+      updateFavBadges();
+      applyFilters(false);
+      if (!document.getElementById('view-favorites').classList.contains('hidden')) renderFavorites();
+    }
+
+    function toggleCompare(id, e) {
+      if (e) e.stopPropagation();
+      if (compareIds.includes(id)) {
+        compareIds = compareIds.filter(x => x !== id);
+      } else {
+        if (compareIds.length >= 3) { showToast('Maksimum 3 ev müqayisə edilə bilər'); return; }
+        compareIds.push(id);
+      }
+      const pill = document.getElementById('compare-pill');
+      document.getElementById('compare-count').innerText = compareIds.length;
+      pill.classList.toggle('hidden', compareIds.length === 0);
+      applyFilters(false);
+    }
+
+    function openCompareModal() {
+      const items = listings.filter(l => compareIds.includes(l.id));
+      const wrap = document.getElementById('compare-table-wrap');
+      wrap.innerHTML = `
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200">
+              <th class="p-2 text-slate-500">Özəllik</th>
+              ${items.map(l => `<th class="p-2 font-bold text-slate-900 min-w-[140px]">${l.title}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr><td class="p-2 font-medium text-slate-600">Bölgə</td>${items.map(l => `<td class="p-2">${l.region}</td>`).join('')}</tr>
+            <tr><td class="p-2 font-medium text-slate-600">Baza qiymət</td>${items.map(l => `<td class="p-2 font-bold text-emerald-600">${l.basePrice} ₼ / gecə</td>`).join('')}</tr>
+            <tr><td class="p-2 font-medium text-slate-600">Qonaq sayı</td>${items.map(l => `<td class="p-2">${l.guests} nəfər</td>`).join('')}</tr>
+            <tr><td class="p-2 font-medium text-slate-600">Bakıdan yol</td>${items.map(l => `<td class="p-2">${l.driveHours} saat</td>`).join('')}</tr>
+            <tr><td class="p-2 font-medium text-slate-600">Hovuz</td>${items.map(l => `<td class="p-2">${l.tags.includes('Qızdırılan hovuz') ? '✅ Var' : '—'}</td>`).join('')}</tr>
+            <tr><td class="p-2 font-medium text-slate-600">Manqal/Samovar</td>${items.map(l => `<td class="p-2">${l.tags.includes('Manqal/Samovar') ? '✅ Var' : '—'}</td>`).join('')}</tr>
+          </tbody>
+        </table>`;
+      document.getElementById('compare-modal').classList.remove('hidden');
+    }
+
+    function syncQuickChips() {
+      document.getElementById('chip-2h').classList.toggle('bg-emerald-600', quickDriveFilter === '2h'); document.getElementById('chip-2h').classList.toggle('text-white', quickDriveFilter === '2h');
+      document.getElementById('chip-3h').classList.toggle('bg-emerald-600', quickDriveFilter === '3h'); document.getElementById('chip-3h').classList.toggle('text-white', quickDriveFilter === '3h');
+      document.querySelectorAll('.tag-chip').forEach(el => { const active=el.innerText.trim()===quickTagFilter; el.classList.toggle('bg-emerald-600',active); el.classList.toggle('text-white',active); el.classList.toggle('font-semibold',active); });
+    }
+    function toggleQuickRegion() {
+      quickDriveFilter = null; quickTagFilter = null;
+      document.getElementById('filter-region').value = 'Hamısı';
+      syncQuickChips();
+      applyFilters();
+    }
+
+    function toggleQuickDrive(mode) {
+      quickDriveFilter = quickDriveFilter === mode ? null : mode;
+      syncQuickChips();
+      document.getElementById('chip-2h').classList.toggle('bg-emerald-600', quickDriveFilter === '2h');
+      document.getElementById('chip-2h').classList.toggle('text-white', quickDriveFilter === '2h');
+      document.getElementById('chip-3h').classList.toggle('bg-emerald-600', quickDriveFilter === '3h');
+      document.getElementById('chip-3h').classList.toggle('text-white', quickDriveFilter === '3h');
+      applyFilters();
+    }
+
+    function toggleQuickTag(tag) {
+      quickTagFilter = quickTagFilter === tag ? null : tag;
+      syncQuickChips();
+      document.querySelectorAll('.tag-chip').forEach(el => {
+        const active = el.innerText.trim() === quickTagFilter;
+        el.className = active
+          ? 'quick-chip tag-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-600 text-white'
+          : 'quick-chip tag-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700';
+      });
+      applyFilters();
+    }
+
+    function resetFilters() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('filter-region').value = 'Hamısı';
+      document.getElementById('filter-type').value = 'Hamısı';
+      document.getElementById('filter-max-price').value = 600;
+      document.getElementById('max-price-label').innerText = '600 ₼';
+      document.getElementById('filter-guests').value = '';
+      document.getElementById('filter-rating').value = '0';
+      document.getElementById('sort-select').value = 'featured';
+      quickDriveFilter = null; quickTagFilter = null;
+      syncQuickChips(); applyFilters(false); closeFilterSheet();
+    }
+
+    function getFilteredListings() {
+      const q = document.getElementById('search-input').value.toLowerCase().trim();
+      const region = document.getElementById('filter-region').value;
+      const type = document.getElementById('filter-type').value;
+      const maxPrice = Number(document.getElementById('filter-max-price').value);
+      const sort = document.getElementById('sort-select').value;
+      const minGuests = Number(document.getElementById('filter-guests').value || 0);
+      const minRating = Number(document.getElementById('filter-rating').value || 0);
+
+      let res = listings.filter(l => {
+        if (q && !(`${l.title} ${l.region} ${l.type} ${l.tags.join(' ')} ${l.desc || ''}`.toLocaleLowerCase('az').includes(q.toLocaleLowerCase('az')))) return false;
+        if (region !== 'Hamısı' && l.region !== region) return false;
+        if (type !== 'Hamısı' && l.type !== type) return false;
+        if (Math.max(l.basePrice || 0, l.weekendPrice || 0, ...Object.values(l.customPrices || {}).map(Number)) > maxPrice) return false;
+        if ((l.guests || 0) < minGuests || (l.rating || 0) < minRating) return false;
+        if (quickDriveFilter === '2h' && l.driveHours > 2.1) return false;
+        if (quickDriveFilter === '3h' && l.driveHours > 3.1) return false;
+        if (quickTagFilter && !l.tags.includes(quickTagFilter)) return false;
+        return true;
+      });
+
+      const tierRank = { premium: 3, vip: 2, standard: 1 };
+      if (sort === 'featured') res.sort((a, b) => (tierRank[b.tier] || 1) - (tierRank[a.tier] || 1));
+      if (sort === 'price-asc') res.sort((a, b) => a.basePrice - b.basePrice);
+      if (sort === 'price-desc') res.sort((a, b) => b.basePrice - a.basePrice);
+      if (sort === 'rating') res.sort((a, b) => b.rating - a.rating);
+      if (sort === 'newest') res.sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt));
+      return res;
+    }
+
+    function slideCardImage(id, dir, e) {
+      e.stopPropagation();
+      const l = listings.find(x => x.id === id);
+      if (!l || l.images.length < 2) return;
+      const cur = cardSlideIndices[id] || 0;
+      const next = (cur + dir + l.images.length) % l.images.length;
+      cardSlideIndices[id] = next;
+      document.getElementById(`card-img-${id}`).src = l.images[next];
+    }
+
+    function renderCard(l) {
+      const isFav = favorites.includes(l.id);
+      const isCmp = compareIds.includes(l.id);
+      const borderClass = l.tier === 'premium' ? 'border-amber-400 ring-1 ring-amber-200' : l.tier === 'vip' ? 'border-orange-300' : 'border-slate-200';
+      const badge = l.tier === 'premium'
+        ? `<span class="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">PREMIUM</span>`
+        : l.tier === 'vip'
+        ? `<span class="bg-orange-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">VIP</span>`
+        : '';
+
+      return `
+        <article onclick="openDetail(${l.id})" class="bg-white rounded-2xl border ${borderClass} overflow-hidden shadow-sm hover:shadow-md transition cursor-pointer flex flex-col">
+          <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden group">
+            <img id="card-img-${l.id}" src="${l.images[cardSlideIndices[l.id] || 0]}" alt="${l.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+            <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+              ${badge}
+              ${l.calendarUpdatedHoursAgo <= 24 ? `<span class="bg-emerald-600/95 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1"><span class="w-1.5 h-1.5 bg-white rounded-full pulse-dot"></span> Təqvim aktivdir</span>` : ''}
+            </div>
+            <button onclick="toggleFav(${l.id}, event)" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 flex items-center justify-center shadow-sm">
+              <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-rose-500 text-rose-500' : 'text-slate-600'}"></i>
+            </button>
+            ${l.images.length > 1 ? `
+              <button onclick="slideCardImage(${l.id}, -1, event)" class="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/80 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+              <button onclick="slideCardImage(${l.id}, 1, event)" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/80 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+            ` : ''}
+          </div>
+          <div class="p-3.5 flex-1 flex flex-col">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-[11px] font-semibold text-emerald-700">${l.region} • ${l.type} • ${l.driveHours} saat</div>
+              <div class="flex items-center gap-0.5 text-xs font-bold text-slate-800"><i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i> ${l.rating}</div>
+            </div>
+            <h3 class="font-bold text-slate-900 text-sm sm:text-base mt-1 line-clamp-1">${l.title}</h3>
+            <div class="text-[10px] text-slate-400 mt-0.5">${new Date(l.createdAt || Date.now()).toLocaleDateString('az-AZ')} tarixində yerləşdirilib${l.updatedAt && l.updatedAt !== l.createdAt ? ` · yenilənib ${new Date(l.updatedAt).toLocaleDateString('az-AZ')}` : ''}</div>
+            <div class="flex flex-wrap gap-1 mt-2 mb-3">
+              ${l.tags.slice(0, 2).map(t => `<span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-medium">${t}</span>`).join('')}
+              <span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-medium">${l.guests} qonaq</span>
+            </div>
+            <div class="mt-auto pt-2.5 border-t border-slate-100 flex items-center justify-between">
+              <div><span class="text-base font-extrabold text-slate-900">${l.basePrice} ₼</span> <span class="text-xs text-slate-500">/ gecə</span></div>
+              <button onclick="toggleCompare(${l.id}, event)" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border ${isCmp ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                ${isCmp ? 'Seçilib' : 'Müqayisə'}
+              </button>
+            </div>
+          </div>
+        </article>`;
+    }
+
+    function applyFilters(withSkeleton = true) {
+      const grid = document.getElementById('listings-grid');
+      const items = getFilteredListings();
+      document.getElementById('result-count').innerText = items.length;
+
+      if (displayMode === 'map') {
+        updateMapMarkers(items);
+        return;
+      }
+
+      const ticket = ++renderTicket;
+      if (withSkeleton) grid.innerHTML = Array(3).fill(`<div class="rounded-2xl border border-slate-200 overflow-hidden bg-white"><div class="aspect-[4/3] skeleton"></div><div class="p-4 space-y-2"><div class="h-3 w-1/2 skeleton rounded"></div><div class="h-4 w-3/4 skeleton rounded"></div></div></div>`).join('');
+      const paint = () => { if (ticket !== renderTicket) return; grid.innerHTML = items.length ? items.map(renderCard).join('') : `<div class="col-span-full text-center py-12 text-slate-500 text-sm">Seçdiyiniz filtrə uyğun ev tapılmadı.</div>`; lucide.createIcons(); };
+      if (withSkeleton) setTimeout(paint, 120); else paint();
+    }
+
+    function setDisplayMode(mode) {
+      displayMode = mode;
+      document.getElementById('listings-grid').classList.toggle('hidden', mode !== 'grid');
+      document.getElementById('map-container').classList.toggle('hidden', mode !== 'map');
+      document.getElementById('btn-mode-grid').className = mode === 'grid' ? 'px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white flex items-center gap-1.5' : 'px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 flex items-center gap-1.5';
+      document.getElementById('btn-mode-map').className = mode === 'map' ? 'px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white flex items-center gap-1.5' : 'px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 flex items-center gap-1.5';
+      if (mode === 'map') { initMap(); updateMapMarkers(getFilteredListings()); }
+    }
+
+    function initMap() {
+      const node=document.getElementById('map');
+      if (typeof L === 'undefined') { node.innerHTML='<iframe title="Elanların xəritəsi" class="w-full h-full border-0" src="https://www.openstreetmap.org/export/embed.html?bbox=44.7%2C38.3%2C50.8%2C41.9&layer=mapnik"></iframe>'; return; }
+      if (map) { setTimeout(() => map.invalidateSize(), 250); return; }
+      node.innerHTML='';
+      map = L.map('map').setView([40.95, 47.95], 8);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }).addTo(map);
+      setTimeout(() => map.invalidateSize(), 250);
+    }
+
+    function updateMapMarkers(items) {
+      if (!map) return;
+      mapMarkers.forEach(m => map.removeLayer(m));
+      mapMarkers = items.filter(l => Number.isFinite(Number(l.lat)) && Number.isFinite(Number(l.lng))).map(l => {
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="bg-slate-900 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-lg whitespace-nowrap">${l.basePrice} ₼</div>`
+        });
+        const m = L.marker([l.lat, l.lng], { icon }).addTo(map);
+        m.bindPopup(`
+          <div class="w-48">
+            <img src="${l.images[0]}" class="w-full h-24 object-cover" />
+            <div class="p-2.5">
+              <div class="font-bold text-xs text-slate-900 line-clamp-1">${l.title}</div>
+              <div class="text-[11px] text-emerald-700 font-semibold mt-0.5">${l.basePrice} ₼ / gecə</div>
+              <div class="flex gap-1.5 mt-2">
+                <button onclick="openDetail(${l.id})" class="flex-1 bg-slate-900 text-white text-[10px] font-semibold py-1.5 rounded-lg">Bax</button>
+                <a href="https://waze.com/ul?ll=${l.lat},${l.lng}&navigate=yes" target="_blank" class="px-2 bg-sky-100 text-sky-800 text-[10px] font-semibold py-1.5 rounded-lg">Waze</a>
+              </div>
+            </div>
+          </div>`);
+        return m;
+      });
+    }
+
+    function openDetail(id) {
+      activeDetailId = id; reviewAuthorizationCode = null; guestCalendarOffset = 0;
+      const l = listings.find(x => x.id === id);
+      if (!l) return;
+      const today = getDayStr(0);
+      const tomorrow = getDayStr(1);
+
+      document.getElementById('detail-content').innerHTML = `
+        <div class="relative h-64 sm:h-80 bg-slate-100">
+          <img src="${l.images[0]}" class="w-full h-full object-cover" />
+          <button onclick="closeDetailModal()" class="absolute top-4 right-4 w-9 h-9 bg-white/90 rounded-full flex items-center justify-center shadow"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="p-5 space-y-5">
+          <div>
+            <div class="flex items-center gap-2 text-xs font-semibold text-emerald-700 mb-1">
+              <span>${l.region}</span> • <span>${l.type}</span> • <span>Bakıdan ${l.driveHours} saat</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">${l.title}</h2>
+            <p class="text-sm text-slate-600 mt-2 leading-relaxed">${l.desc}</p>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            ${l.tags.map(t => `<span class="text-xs bg-slate-100 text-slate-700 px-3 py-1 rounded-full font-medium">${t}</span>`).join('')}
+          </div>
+
+          <!-- Dynamic Price Calculator -->
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+            <h4 class="font-bold text-sm text-slate-900 mb-3 flex items-center gap-2"><i data-lucide="calculator" class="w-4 h-4 text-emerald-600"></i> Tarix seç və qiyməti hesabla</h4>
+            <div class="flex items-center justify-between mb-2"><button onclick="shiftGuestCalendar(-1)" class="p-2 rounded-lg bg-white border" aria-label="Əvvəlki ay">‹</button><strong id="guest-calendar-title" class="text-sm"></strong><button onclick="shiftGuestCalendar(1)" class="p-2 rounded-lg bg-white border" aria-label="Növbəti ay">›</button></div>
+            <div class="flex items-center gap-2 text-[11px] mb-2"><span class="px-2 py-1 rounded-lg bg-emerald-100">Giriş: <b id="guest-checkin-label">—</b></span><span class="px-2 py-1 rounded-lg bg-sky-100">Çıxış: <b id="guest-checkout-label">—</b></span></div>
+            <input id="calc-in" type="hidden" value="${today}" /><input id="calc-out" type="hidden" value="${tomorrow}" />
+            <div class="grid grid-cols-7 gap-1 text-center text-[10px] text-slate-500 mb-1"><span>B.e.</span><span>Ç.a.</span><span>Çər.</span><span>C.a.</span><span>Cüm.</span><span>Şən.</span><span>Baz.</span></div>
+            <div id="guest-calendar-grid" class="grid grid-cols-7 gap-1"></div>
+            <p class="text-[10px] text-slate-500 mt-2">Hücrədəki məbləğ həmin gecənin qiymətidir. Əvvəl giriş, sonra çıxış gününü seçin.</p>
+            <div id="calc-result" class="text-xs text-slate-700 mt-2"></div>
+          </div>
+
+          <section class="border border-slate-200 rounded-2xl p-4">
+            <div class="flex items-center justify-between"><h3 class="font-extrabold text-sm">Qonaq rəyləri</h3><span class="text-sm font-bold text-amber-600">★ ${Number(l.rating || 0).toFixed(1)} <span class="text-xs text-slate-500">(${l.reviews || 0})</span></span></div>
+            <div class="mt-3 rounded-xl bg-slate-50 p-3"><p class="text-xs text-slate-600">Rəy yalnız ev sahibi qonaqlamanızı təsdiqlədikdən sonra yazıla bilər. Ev sahibinin verdiyi birdəfəlik kodu daxil edin.</p><div class="flex gap-2 mt-2"><input id="review-code" maxlength="12" placeholder="Qonaq təsdiq kodu" oninput="checkReviewCode(${l.id})" class="min-w-0 flex-1 p-2 border rounded-lg text-xs" /><span id="review-code-status" class="text-[11px] self-center text-slate-500">Kod gözlənilir</span></div></div>
+            <div id="review-form" class="hidden mt-2"><div class="flex items-center gap-2"><label class="text-xs font-semibold">Balınız</label><select id="review-rating" class="p-2 border rounded-lg text-sm"><option value="5">5 ulduz</option><option value="4">4 ulduz</option><option value="3">3 ulduz</option><option value="2">2 ulduz</option><option value="1">1 ulduz</option></select></div><textarea id="review-text" rows="2" maxlength="500" placeholder="Təcrübənizi yazın..." class="w-full mt-2 p-2.5 border rounded-xl text-sm"></textarea><button onclick="submitReview(${l.id})" class="mt-2 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Rəy göndər</button></div>
+            <div class="mt-3 space-y-2">${(l.reviewsList || []).slice().reverse().map(r => `<div class="bg-slate-50 rounded-xl p-3"><div class="text-amber-500 text-xs">${'★'.repeat(Number(r.rating))}${'☆'.repeat(5-Number(r.rating))} <span class="text-slate-500">${escapeHtml(r.date || '')}</span></div><p class="text-sm mt-1">${escapeHtml(r.text)}</p></div>`).join('') || '<p class="text-xs text-slate-500 mt-2">Hələ rəy yoxdur. İlk rəyi siz yazın.</p>'}</div>
+          </section>
+
+          <section class="border border-slate-200 rounded-2xl overflow-hidden"><div class="px-4 py-3"><h3 class="text-sm font-extrabold">Evin yeri</h3><p class="text-[11px] text-slate-500">Xəritə birbaşa elan daxilində göstərilir.</p></div><div id="detail-map-${l.id}" class="w-full h-56 bg-slate-100"></div></section>
+        </div>`;
+      document.getElementById('detail-modal').classList.remove('hidden');
+      lucide.createIcons();
+      renderGuestCalendar(); recalcStay(); renderDetailMap(l);
+    }
+
+    function shiftGuestCalendar(delta) { guestCalendarOffset += delta; renderGuestCalendar(); }
+    function renderGuestCalendar() {
+      const l=listings.find(x=>x.id===activeDetailId), grid=document.getElementById('guest-calendar-grid'); if (!l || !grid) return;
+      const now=new Date(); now.setDate(1); now.setHours(12,0,0,0); now.setMonth(now.getMonth()+guestCalendarOffset);
+      document.getElementById('guest-calendar-title').innerText=now.toLocaleDateString('az-AZ',{month:'long',year:'numeric'});
+      const offset=(now.getDay()+6)%7, days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+      let html=Array(offset).fill('<span></span>').join(''); const today=getDayStr(0), inVal=document.getElementById('calc-in').value, outVal=document.getElementById('calc-out').value;
+      for(let day=1;day<=days;day++) {
+        const d=new Date(now.getFullYear(),now.getMonth(),day,12), ds=getDayStrFromDate(d), booked=(l.bookedDates||[]).includes(ds), past=ds<today;
+        const selected=ds===inVal||ds===outVal, between=inVal&&outVal&&ds>inVal&&ds<outVal;
+        const cls=booked||past?'bg-slate-100 text-slate-300 cursor-not-allowed':selected?'bg-emerald-600 text-white':between?'bg-emerald-100 text-emerald-900':'bg-white hover:bg-emerald-50 text-slate-800';
+        html+=`<button type="button" ${booked||past?'disabled':''} onclick="selectGuestDate('${ds}')" class="min-h-12 rounded-lg border border-slate-200 p-1 ${cls}"><span class="block text-[10px] font-bold">${day}</span><span class="block text-[9px] font-semibold whitespace-nowrap">${booked?'Dolu':getDayPrice(l,ds)+' ₼'}</span></button>`;
+      }
+      grid.innerHTML=html; document.getElementById('guest-checkin-label').innerText=inVal?formatDate(inVal):'—'; document.getElementById('guest-checkout-label').innerText=outVal?formatDate(outVal):'—';
+    }
+    function selectGuestDate(ds) {
+      const a=document.getElementById('calc-in'), b=document.getElementById('calc-out');
+      if (!a.value || (b.value && a.value < b.value)) { a.value=ds; b.value=''; }
+      else if (ds>a.value) b.value=ds; else { a.value=ds; b.value=''; }
+      renderGuestCalendar(); if (b.value) recalcStay(); else { document.getElementById('calc-result').innerHTML='<span class="text-slate-500">İndi çıxış gününü seçin.</span>'; document.getElementById('detail-sticky-bar').innerHTML=''; }
+    }
+
+    function recalcStay() {
+      const l = listings.find(x => x.id === activeDetailId);
+      if (!l) return;
+      const inVal = document.getElementById('calc-in').value;
+      const outVal = document.getElementById('calc-out').value;
+      const resEl = document.getElementById('calc-result');
+      const bar = document.getElementById('detail-sticky-bar');
+
+      const d1 = new Date(`${inVal}T12:00:00`);
+      const d2 = new Date(`${outVal}T12:00:00`);
+      const nights = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+
+      if (isNaN(nights) || nights <= 0) {
+        resEl.innerHTML = `<span class="text-rose-600 font-semibold">Çıxış tarixi girişdən sonra olmalıdır.</span>`;
+        return;
+      }
+
+      let total = 0;
+      let hasBooked = false;
+      for (let i = 0; i < nights; i++) {
+        const cur = new Date(d1);
+        cur.setDate(cur.getDate() + i);
+        const s = getDayStrFromDate(cur);
+        if (l.bookedDates && l.bookedDates.includes(s)) hasBooked = true;
+        total += getDayPrice(l, s);
+      }
+
+      const rows = Array.from({length:nights}, (_,i) => { const d=new Date(d1); d.setDate(d.getDate()+i); const ds=getDayStrFromDate(d); return `<div class="flex justify-between py-1 border-b border-slate-100"><span>${formatDate(ds)}${l.bookedDates?.includes(ds) ? ' · Dolu' : ''}</span><strong>${getDayPrice(l, ds)} ₼</strong></div>`; }).join('');
+      resEl.innerHTML = `<div class="mt-2"><div class="max-h-40 overflow-auto">${rows}</div><div class="flex items-center justify-between pt-2"><span class="font-medium">${nights} gecə üçün yekun:</span><span class="text-base font-extrabold ${hasBooked ? 'text-rose-600' : 'text-emerald-700'}">${hasBooked ? 'Tarixlərdən biri doludur' : total + ' ₼'}</span></div></div>`;
+
+      if (hasBooked) { document.getElementById('detail-sticky-bar').innerHTML = '<span class="text-rose-600 text-xs font-bold">Seçilən tarixlərdən biri doludur.</span>'; return; }
+      const waText = encodeURIComponent(`Salam! QonaqOl.az-da "${l.title}" elanını gördüm. ${inVal} - ${outVal} tarixləri (${nights} gecə, təxmini ${total} ₼) boşdurmu?`);
+      bar.innerHTML = `
+        <div>
+          <div class="text-lg font-extrabold text-slate-900 leading-none">${total} ₼</div>
+          <div class="text-[11px] text-slate-500">${nights} gecə • 0% komissiya</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="requestHostContact(${l.id},'phone')" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5"><i data-lucide="phone" class="w-4 h-4"></i> Zəng</button>
+          <button onclick="requestHostContact(${l.id},'whatsapp','${waText}')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"><i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp</button>
+        </div>`;
+      lucide.createIcons();
+    }
+
+    function requestHostContact(id,method,message=''){const l=listings.find(x=>x.id===id);if(!l)return;if(!currentUser){showToast('Ev sahibi ilə əlaqə üçün qonaq hesabı ilə daxil olun');openAuthModal('login','guest');return;}if(currentUser.role!=='guest'){showToast('Əlaqə məlumatları qonaq hesabı ilə açılır');return;}if(method==='phone')window.location.href=`tel:+${phoneKey(l.phone)}`;else window.open(`https://wa.me/${phoneKey(l.phone)}?text=${message}`,'_blank','noopener');}
+
+    function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c])); }
+    function getDayStrFromDate(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+    function formatDate(s) { const [y,m,d]=s.split('-'); return `${d}.${m}.${y}`; }
+    function issueStayCode(id) {
+      const l=listings.find(x=>x.id===id); if (!l) return;
+      const code='QO-'+Math.random().toString(36).slice(2,8).toUpperCase(); l.stayCodes ||= []; l.stayCodes.push({code,issuedAt:new Date().toISOString(),used:false});
+      saveData(); renderHostDashboard();
+      const box=document.getElementById(`stay-code-${id}`); if(box) box.innerText=`Qonaqlamanı yoxladıqdan sonra qonağa göndərin: ${code}`;
+      showToast(`Təsdiq kodu yaradıldı: ${code}`);
+    }
+    function checkReviewCode(id) {
+      const l=listings.find(x=>x.id===id), raw=document.getElementById('review-code').value.trim().toUpperCase();
+      const proof=(l.stayCodes||[]).find(x=>x.code===raw&&!x.used); reviewAuthorizationCode=proof?raw:null;
+      document.getElementById('review-form').classList.toggle('hidden',!proof);
+      document.getElementById('review-code-status').innerText=proof?'Qonaqlama təsdiqləndi':'Kod təsdiqlənməyib';
+      document.getElementById('review-code-status').className=`text-[11px] self-center ${proof?'text-emerald-700':'text-slate-500'}`;
+    }
+    function submitReview(id) {
+      const l=listings.find(x=>x.id===id), text=document.getElementById('review-text').value.trim(), rating=Number(document.getElementById('review-rating').value);
+      const proof=(l.stayCodes||[]).find(x=>x.code===reviewAuthorizationCode&&!x.used);
+      if (!proof) { showToast('Rəy üçün ev sahibinin təsdiq kodu tələb olunur'); return; }
+      if (!text) { showToast('Zəhmət olmasa rəyinizi yazın'); return; }
+      l.reviewsList ||= []; l.reviewsList.push({rating,text,date:new Date().toLocaleDateString('az-AZ'),verifiedStay:true}); proof.used=true;
+      l.rating=Number((((l.rating||0)*(l.reviews||0)+rating)/(l.reviews+1)).toFixed(1)); l.reviews=(l.reviews||0)+1; l.updatedAt=new Date().toISOString();
+      saveData(); openDetail(id); applyFilters(false); showToast('Təsdiqlənmiş rəyiniz əlavə edildi');
+    }
+    function renderDetailMap(l) {
+      const host=document.getElementById(`detail-map-${l.id}`); if(!host) return;
+      if (!Number.isFinite(Number(l.lat)) || !Number.isFinite(Number(l.lng))) { host.innerHTML='<div class="p-5 text-sm text-slate-500">Bu elan üçün xəritə yeri yoxdur.</div>'; return; }
+      const lat=Number(l.lat), lng=Number(l.lng), z=14, d=0.025;
+      host.innerHTML=`<iframe title="${escapeHtml(l.title)} xəritəsi" class="w-full h-full border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=${lng-d}%2C${lat-d}%2C${lng+d}%2C${lat+d}&layer=mapnik&marker=${lat}%2C${lng}"></iframe>`;
+    }
+
+    function closeDetailModal() { document.getElementById('detail-modal').classList.add('hidden'); }
+    function openFilterSheet() { document.getElementById('filter-modal').classList.remove('hidden'); }
+    function closeFilterSheet() { document.getElementById('filter-modal').classList.add('hidden'); }
+    function openNewListingModal() { if(currentUser?.role!=='host'){showToast('Elan yerləşdirmək üçün ev sahibi qeydiyyatı tələb olunur');authReturnAction='new-listing';openAuthModal('register','host');return;} document.getElementById('new-phone').value=currentUser.phone; document.getElementById('new-listing-modal').classList.remove('hidden'); }
+    function closeNewListingModal() { document.getElementById('new-listing-modal').classList.add('hidden'); }
+
+    function renderFavorites() {
+      const grid = document.getElementById('favorites-grid');
+      const items = listings.filter(l => favorites.includes(l.id));
+      grid.innerHTML = items.length ? items.map(renderCard).join('') : `<div class="col-span-full text-center py-12 text-slate-500 text-sm">Hələ heç bir evi sevimlilərə əlavə etməmisiniz.</div>`;
+      lucide.createIcons();
+    }
+
+    function renderHostDashboard() {
+      const wrap = document.getElementById('host-listings');
+      const own=listings.filter(l=>l.ownerId===currentUser?.id || (!l.ownerId&&l.ownerPhone===currentUser?.phone));
+      if(!own.length){wrap.innerHTML='<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">Hələ elanınız yoxdur. Yeni elan yerləşdir düyməsi ilə başlaya bilərsiniz.</div>';return;}
+      wrap.innerHTML = own.map(l => `
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div class="flex items-center gap-3">
+            <img src="${l.images[0]}" class="w-20 h-16 rounded-xl object-cover shrink-0" />
+            <div>
+              <div class="text-[11px] font-semibold text-emerald-700">${l.region} • Status: ${l.tier.toUpperCase()}</div>
+              <h3 class="font-bold text-slate-900 text-sm">${l.title}</h3>
+              <div class="text-xs text-slate-500">Baza qiymət: <strong>${l.basePrice} ₼</strong> • Xüsusi günlük qiymət: ${Object.keys(l.customPrices || {}).length} gün</div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-2"><div id="stay-code-${l.id}" class="text-[11px] text-violet-700">${(l.stayCodes||[]).filter(c=>!c.used).map(c=>'Aktiv qonaq kodu: '+escapeHtml(c.code)).join(' · ')}</div><div class="flex flex-wrap gap-2">
+            <button onclick="openHostCalModal(${l.id})" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i> Təqvim və Qiymətlər
+            </button>
+            <button onclick="issueStayCode(${l.id})" class="px-3 py-2 rounded-xl bg-violet-50 border border-violet-200 text-violet-800 text-xs font-bold">Qonaqlama təsdiq kodu</button>
+            <button onclick="renewListing(${l.id})" class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">Elanı yenilə</button>
+            <button onclick="promoteListing(${l.id}, 'vip')" class="px-3 py-2 rounded-xl bg-orange-50 border border-orange-200 text-orange-700 text-xs font-bold">VIP (10 ₼)</button>
+            <button onclick="promoteListing(${l.id}, 'premium')" class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-bold">Premium (20 ₼)</button>
+          </div></div>
+        </div>`).join('');
+      lucide.createIcons();
+    }
+
+    function renewListing(id) {
+      const l=listings.find(x=>x.id===id); if (!l) return;
+      l.updatedAt=new Date().toISOString(); saveData(); renderHostDashboard(); applyFilters(false);
+      showToast('Elanın yenilənmə tarixi dəyişdirildi');
+    }
+
+    function promoteListing(id, tier) {
+      const l = listings.find(x => x.id === id);
+      if (!l) return;
+      l.tier = tier;
+      saveData();
+      renderHostDashboard();
+      showToast(`"${l.title}" ${tier.toUpperCase()} statusuna yüksəldildi!`);
+    }
+
+    function openHostCalModal(id) {
+      hostCalListingId = id;
+      const l = listings.find(x => x.id === id);
+      document.getElementById('host-cal-subtitle').innerText = l.title;
+      setHostCalMode('status');
+      renderHostCalGrid();
+      document.getElementById('host-cal-modal').classList.remove('hidden');
+    }
+
+    function closeHostCalModal() {
+      document.getElementById('host-cal-modal').classList.add('hidden');
+      renderHostDashboard();
+    }
+
+    function setHostCalMode(mode) {
+      hostCalMode = mode;
+      document.getElementById('cal-mode-status').className = mode === 'status' ? 'py-2 rounded-lg text-xs font-bold bg-white shadow-sm text-slate-900' : 'py-2 rounded-lg text-xs font-bold text-slate-600';
+      document.getElementById('cal-mode-price').className = mode === 'price' ? 'py-2 rounded-lg text-xs font-bold bg-white shadow-sm text-slate-900' : 'py-2 rounded-lg text-xs font-bold text-slate-600';
+      document.getElementById('host-price-input-wrap').classList.toggle('hidden', mode !== 'price');
+    }
+
+    function renderHostCalGrid() {
+      const l = listings.find(x => x.id === hostCalListingId);
+      const grid = document.getElementById('host-cal-grid');
+      let html = '';
+      for (let i = 0; i < 28; i++) {
+        const s = getDayStr(i);
+        const dayNum = s.split('-')[2];
+        const isBooked = l.bookedDates && l.bookedDates.includes(s);
+        const hasCustom = l.customPrices && l.customPrices[s];
+        const price = getDayPrice(l, s);
+        const cls = isBooked
+          ? 'bg-rose-100 border-rose-300 text-rose-800'
+          : hasCustom
+          ? 'bg-amber-100 border-amber-400 text-amber-900'
+          : 'bg-emerald-50 border-emerald-200 text-emerald-900';
+
+        html += `
+          <button onclick="clickHostCalDay('${s}')" class="p-1.5 rounded-xl border text-center transition hover:scale-105 ${cls}">
+            <div class="text-[11px] font-bold">${dayNum}</div>
+            <div class="text-[9px] font-semibold">${isBooked ? 'Dolu' : price + ' ₼'}</div>
+          </button>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function clickHostCalDay(dateStr) {
+      const l = listings.find(x => x.id === hostCalListingId);
+      if (!l.bookedDates) l.bookedDates = [];
+      if (!l.customPrices) l.customPrices = {};
+
+      if (hostCalMode === 'status') {
+        if (l.bookedDates.includes(dateStr)) l.bookedDates = l.bookedDates.filter(d => d !== dateStr);
+        else l.bookedDates.push(dateStr);
+      } else {
+        const p = Number(document.getElementById('host-custom-price').value);
+        if (p >= 10) {
+          l.customPrices[dateStr] = p;
+          showToast(`${dateStr} üçün qiymət ${p} ₼ təyin edildi`);
+        }
+      }
+      l.calendarUpdatedHoursAgo = 0; l.updatedAt = new Date().toISOString();
+      saveData();
+      renderHostCalGrid();
+    }
+
+    function openLocationPicker() {
+      const modal=document.getElementById('location-picker-modal'); modal.classList.remove('hidden'); modal.classList.add('flex');
+      setTimeout(() => {
+        if (typeof L === 'undefined') { document.getElementById('location-picker-map').innerHTML='<div class="p-4"><p class="text-sm text-rose-700">Xəritə kitabxanası yüklənmədi. Koordinatları xəritədən götürüb daxil edin; genişləndirilmiş OSM xəritəsi aşağıdadır.</p><div class="grid grid-cols-2 gap-2 mt-2"><input id="fallback-lat" type="number" step="0.000001" placeholder="Enlik (lat)" class="border rounded-lg p-2"><input id="fallback-lng" type="number" step="0.000001" placeholder="Uzunluq (lng)" class="border rounded-lg p-2"></div><iframe class="w-full h-72 mt-3" src="https://www.openstreetmap.org/export/embed.html?bbox=44.7%2C38.3%2C50.8%2C41.9&layer=mapnik"></iframe></div>'; return; }
+        if (!pickerMap) {
+          pickerMap=L.map('location-picker-map').setView(pendingLocation ? [pendingLocation.lat,pendingLocation.lng] : [40.95,47.95], pendingLocation ? 13 : 7);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors',maxZoom:19}).addTo(pickerMap);
+          pickerMap.on('click',e=>setPickerPoint(e.latlng.lat,e.latlng.lng));
+        }
+        pickerMap.invalidateSize(); if (pendingLocation) setPickerPoint(pendingLocation.lat,pendingLocation.lng);
+      },150);
+    }
+    function setPickerPoint(lat,lng) { pendingLocation={lat:Number(lat.toFixed(6)),lng:Number(lng.toFixed(6))}; document.getElementById('picker-coords').innerText=`Seçilən yer: ${pendingLocation.lat}, ${pendingLocation.lng}`; if (pickerMarker) pickerMarker.setLatLng([lat,lng]); else pickerMarker=L.marker([lat,lng],{draggable:true}).addTo(pickerMap).on('dragend',e=>{const p=e.target.getLatLng();setPickerPoint(p.lat,p.lng);}); }
+    function markCurrentLocation(){if(!navigator.geolocation){showToast('Bu brauzer yer məlumatını dəstəkləmir');return;}showToast('Məkan icazəsini gözləyirəm…');navigator.geolocation.getCurrentPosition(pos=>{const {latitude,longitude}=pos.coords;pendingLocation={lat:Number(latitude.toFixed(6)),lng:Number(longitude.toFixed(6))};document.getElementById('location-status').innerText=`Mənim yerim: ${pendingLocation.lat}, ${pendingLocation.lng}`;document.getElementById('picker-coords').innerText=`Seçilən yer: ${pendingLocation.lat}, ${pendingLocation.lng}`;if(pickerMap){pickerMap.setView([latitude,longitude],15);setPickerPoint(latitude,longitude);}showToast('Mövcud yer seçildi; xəritədə dəqiqləşdirə bilərsiniz');},err=>{showToast(err.code===1?'Məkan icazəsi verilmədi':'Məkan tapılmadı');},{enableHighAccuracy:true,timeout:12000,maximumAge:60000});}
+    function confirmLocation() { if (!pendingLocation && document.getElementById('fallback-lat')) { const lat=Number(document.getElementById('fallback-lat').value), lng=Number(document.getElementById('fallback-lng').value); if(Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180) pendingLocation={lat,lng}; } if (!pendingLocation) { showToast('Əvvəl xəritədə yer seçin'); return; } document.getElementById('location-status').innerText=`${pendingLocation.lat}, ${pendingLocation.lng}`; closeLocationPicker(); }
+    function closeLocationPicker() { const m=document.getElementById('location-picker-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+    function previewListingImages(files){const list=Array.from(files||[]),box=document.getElementById('new-image-preview');box.innerHTML='';if(list.length>5){document.getElementById('new-images').value='';showToast('Ən çox 5 şəkil seçə bilərsiniz');return;}for(const file of list){if(!file.type.startsWith('image/')||file.size>8*1024*1024){showToast('Yalnız şəkil faylı seçin (maksimum 8 MB)');document.getElementById('new-images').value='';box.innerHTML='';return;}const url=URL.createObjectURL(file);box.insertAdjacentHTML('beforeend',`<img src="${url}" alt="Seçilmiş ev şəkli" class="w-full h-20 object-cover rounded-lg border">`);}}
+    function compressListingImage(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const img=new Image();img.onerror=reject;img.onload=()=>{const scale=Math.min(1,1280/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',0.68));};img.src=reader.result;};reader.readAsDataURL(file);});}
+
+    async function submitNewListing(e) {
+      e.preventDefault();
+      if(currentUser?.role!=='host'){showToast('Elan yerləşdirmək üçün ev sahibi hesabı tələb olunur');return;}
+      if (!pendingLocation) { showToast('Elanı dərc etmək üçün xəritədə yeri seçin'); return; }
+      const files=Array.from(document.getElementById('new-images').files||[]); if(!files.length||files.length>5){showToast('1-dən 5-ə qədər şəkil seçin');return;}
+      let images; try{images=await Promise.all(files.map(compressListingImage));}catch{showToast('Şəkillərdən biri oxunmadı');return;}if(images.reduce((n,x)=>n+x.length,0)>1800000){showToast('Şəkillərin ümumi ölçüsü böyükdür. Daha az və ya kiçik şəkil seçin.');return;}
+      const newObj = {
+        id: Date.now(),
+        title: document.getElementById('new-title').value,
+        region: document.getElementById('new-region').value,
+        type: document.getElementById('new-type').value,
+        basePrice: Number(document.getElementById('new-price').value),
+        weekendPrice: Math.round(Number(document.getElementById('new-price').value) * 1.2),
+        guests: Number(document.getElementById('new-guests').value),
+        phone: currentUser.phone,
+        ownerId: currentUser.id, ownerPhone: currentUser.phone, hostName: currentUser.brand || currentUser.name,
+        desc: document.getElementById('new-desc').value || 'Təmiz və rahat istirahət evi.',
+        rating: 0, reviews: 0, driveHours: 2.5,
+        lat: pendingLocation?.lat,
+        lng: pendingLocation?.lng,
+        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), reviewsList: [],
+        tier: 'standard', verified: false, calendarUpdatedHoursAgo: 0,
+        tags: ['Ailələr üçün'],
+        images,
+        bookedDates: [], customPrices: {}
+      };
+      listings.unshift(newObj);
+      saveData();
+      closeNewListingModal();
+      switchTab('host');
+      pendingLocation = null; document.getElementById('location-status').innerText = 'Yer seçilməyib'; document.querySelector('#new-listing-modal form').reset(); showToast('Elanınız uğurla dərc edildi!');
+    }
+
+    // Leaflet fallback CDN: the map remains usable when the first CDN is unavailable.
+    if (typeof L === 'undefined') {
+      const css=document.createElement('link'); css.rel='stylesheet'; css.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+      const js=document.createElement('script'); js.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'; js.onload=()=>{ if(displayMode==='map') { map=null; initMap(); updateMapMarkers(getFilteredListings()); } }; document.head.appendChild(js);
+    }
+
+    // Init
+    updateAuthUI();
+    updateFavBadges();
+    applyFilters(false);
+    lucide.createIcons();
+  </script>
+</body>
+</html>

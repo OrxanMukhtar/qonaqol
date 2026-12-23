@@ -1,0 +1,175 @@
+[
+  {
+    "id": 1,
+    "title": "Dağ Mənzərəli Premium A-Frame",
+    "region": "Qəbələ",
+    "type": "A-frame",
+    "basePrice": 180,
+    "weekendPrice": 220,
+    "guests": 4,
+    "rating": 0,
+    "reviews": 0,
+    "driveHours": 2.8,
+    "lat": 40.9814,
+    "lng": 47.8458,
+    "tags": [
+      "Qızdırılan hovuz",
+      "Manqal/Samovar",
+      "Ailələr üçün",
+      "Təsdiqlənmiş ev"
+    ],
+    "desc": "Qəbələnin Vəndam qəsəbəsində, meşə kənarında yerləşən istilik sistemli hovuzlu A-frame ev.",
+    "images": [
+      "https://images.unsplash.com/photo-1510798831971-661eb04b3739?w=800&q=80",
+      "https://images.unsplash.com/photo-1542718610-a1d656d1884c?w=800&q=80",
+      "https://images.unsplash.com/photo-1587061949409-02df41d5e562?w=800&q=80"
+    ],
+    "bookedDates": [],
+    "customPrices": {},
+    "description": "Qəbələnin Vəndam qəsəbəsində, meşə kənarında yerləşən istilik sistemli hovuzlu A-frame ev.",
+    "price": 180,
+    "demo": true
+  },
+  {
+    "id": 2,
+    "title": "Quba Qəçrəş Meşə Kotteci",
+    "region": "Quba",
+    "type": "Kottec",
+    "basePrice": 130,
+    "weekendPrice": 160,
+    "guests": 6,
+    "rating": 0,
+    "reviews": 0,
+    "driveHours": 2,
+    "lat": 41.3611,
+    "lng": 48.5134,
+    "tags": [
+      "Manqal/Samovar",
+      "Ailələr üçün",
+      "Təsdiqlənmiş ev"
+    ],
+    "desc": "Bakıdan cəmi 2 saatlıq məsafədə, çay kənarında geniş həyətli və samovarlı kottec.",
+    "images": [
+      "https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?w=800&q=80",
+      "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=800&q=80"
+    ],
+    "bookedDates": [],
+    "customPrices": {},
+    "description": "Bakıdan cəmi 2 saatlıq məsafədə, çay kənarında geniş həyətli və samovarlı kottec.",
+    "price": 130,
+    "demo": true
+  },
+  {
+    "id": 3,
+    "title": "Şahdağ Yaxınlığı Lüks Villa",
+    "region": "Qusar",
+    "type": "Villa",
+    "basePrice": 320,
+    "weekendPrice": 380,
+    "guests": 8,
+    "rating": 0,
+    "reviews": 0,
+    "driveHours": 2.4,
+    "lat": 41.4275,
+    "lng": 48.4302,
+    "tags": [
+      "Qızdırılan hovuz",
+      "Manqal/Samovar",
+      "Ailələr üçün",
+      "Təsdiqlənmiş ev"
+    ],
+    "desc": "Şahdağ yolunun üstündə 4 yataq otaqlı, qapalı qızdırılan hovuzlu və şöminəli villa.",
+    "images": [
+      "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800&q=80",
+      "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800&q=80"
+    ],
+    "bookedDates": [],
+    "customPrices": {},
+    "description": "Şahdağ yolunun üstündə 4 yataq otaqlı, qapalı qızdırılan hovuzlu və şöminəli villa.",
+    "price": 320,
+    "demo": true
+  },
+  {
+    "id": 4,
+    "title": "Şəki Kiş Kənd Evi",
+    "region": "Şəki",
+    "type": "Kənd evi",
+    "basePrice": 95,
+    "weekendPrice": 120,
+    "guests": 5,
+    "rating": 0,
+    "reviews": 0,
+    "driveHours": 3.8,
+    "lat": 41.1919,
+    "lng": 47.1706,
+    "tags": [
+      "Manqal/Samovar",
+      "Ailələr üçün"
+    ],
+    "desc": "Tarixi Kiş kəndində meyvə bağı içində sakit və sərin kənd evi.",
+    "images": [
+      "https://images.unsplash.com/photo-1588880331179-bc9b93a8cb5e?w=800&q=80",
+      "https://images.unsplash.com/photo-1505843513577-22bb7d21e455?w=800&q=80"
+    ],
+    "bookedDates": [],
+    "customPrices": {},
+    "description": "Tarixi Kiş kəndində meyvə bağı içində sakit və sərin kənd evi.",
+    "price": 95,
+    "demo": true
+  },
+  {
+    "id": 5,
+    "title": "İsmayıllı Lahıc Yolu A-Frame",
+    "region": "İsmayıllı",
+    "type": "A-frame",
+    "basePrice": 150,
+    "weekendPrice": 185,
+    "guests": 4,
+    "rating": 0,
+    "reviews": 0,
+    "driveHours": 2.3,
+    "lat": 40.79,
+    "lng": 48.15,
+    "tags": [
+      "Qızdırılan hovuz",
+      "Təsdiqlənmiş ev"
+    ],
+    "desc": "İstilikli açıq hovuz və panoramik dağ mənzərəsi ilə cütlüklər və ailələr üçün ideal.",
+    "images": [
+      "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800&q=80",
+      "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&q=80"
+    ],
+    "bookedDates": [],
+    "customPrices": {},
+    "description": "İstilikli açıq hovuz və panoramik dağ mənzərəsi ilə cütlüklər və ailələr üçün ideal.",
+    "price": 150,
+    "demo": true
+  },
+  {
+    "id": 6,
+    "title": "Şamaxı Mədrəsə Üzüm Bağı Evi",
+    "region": "Şamaxı",
+    "type": "Kottec",
+    "basePrice": 110,
+    "weekendPrice": 140,
+    "guests": 4,
+    "rating": 0,
+    "reviews": 0,
+    "driveHours": 1.8,
+    "lat": 40.6314,
+    "lng": 48.6414,
+    "tags": [
+      "Manqal/Samovar",
+      "Ailələr üçün"
+    ],
+    "desc": "Bakıdan 1 saat 45 dəqiqəlik məsafədə təmiz hava və sakit istirahət.",
+    "images": [
+      "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=800&q=80"
+    ],
+    "bookedDates": [],
+    "customPrices": {},
+    "description": "Bakıdan 1 saat 45 dəqiqəlik məsafədə təmiz hava və sakit istirahət.",
+    "price": 110,
+    "demo": true
+  }
+]
