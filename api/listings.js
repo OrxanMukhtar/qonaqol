@@ -34,7 +34,7 @@ export default async function handler(req,res){
     if(req.method==='GET'){
       const {data,error}=await db.from('catalog_listings').select('id,status,created_at,review_note,document').eq('owner_id',user.id).order('created_at',{ascending:false});
       if(error)throw error;
-      return json(res,200,{items:(data||[]).map(row=>({id:row.id,status:row.status,created_at:row.created_at,review_note:row.review_note,title:row.document?.title||''}))});
+      return json(res,200,{items:(data||[]).map(row=>({id:row.id,status:row.status,created_at:row.created_at,review_note:row.review_note,title:row.document?.title||'',basePrice:row.document?.basePrice,guests:row.document?.guests,region:row.document?.region,type:row.document?.type,driveHours:row.document?.driveHours}))});
     }
     const value=req.body;
     const issue=validListing(value,user);if(issue)return json(res,400,{error:issue});

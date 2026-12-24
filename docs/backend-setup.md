@@ -8,11 +8,13 @@
 - Sayt yalnız moderatorun təsdiqlədiyi elanları açıq kataloqda göstərir. Gözləyən elan ev sahibinin kabinetində və moderasiya cədvəlində görünür.
 - Zəng və WhatsApp əlaqəsi birbaşa qalır. Bu mərhələ elan qəbulu və moderasiya üçündür; onlayn rezervasiya/ödəniş və serverdə saxlanan qonaq rəyləri növbəti mərhələlərdir.
 - Elan moderasiyası yalnız `catalog_moderators` cədvəlində ayrıca səlahiyyət verilmiş hesabda saytdakı “Gözləyən elanlar” panelində açılır.
+- Rəylər sifariş sistemi olmadan ev sahibinin verdiyi birdəfəlik qonaq kodu ilə işləyir. Qonaq təsdiqlənmiş hesabla həmin evin səhifəsində kodu daxil edir. Kod 30 günə bitir, bir dəfə işləyir və eyni hesab bir evə ikinci rəy yaza bilmir. Bu ev sahibinin qonaqlama bitdiyinə dair təsdiqidir; platformadan kənar qonaqlama ayrıca yoxlanmır.
 
 ## Lazım olan xidmətləri qoşmaq
 
 1. QonaqOl üçün mövcud Supabase layihəsindən istifadə edin. Layihə London (West Europe) regionundadır. Project URL və anon/publishable key-i götürün; ayrıca DB parolu tələb olunmur.
 2. Supabase SQL Editor-da `data/schema.sql` faylını işə salın. Bu, əvvəlki elan cədvəlini yeniləyir, status/sahib sahələrini, RLS qaydalarını, şəkil bucket-ini və Storage siyasətlərini yaradır.
+2a. Rəyləri aktivləşdirmək üçün `data/reviews.sql` faylını ayrıca işə salın. Bu, yalnız ev sahibinin öz təsdiqlənmiş elanları üçün kod yaratmasına, qonaqların isə birdəfəlik kodla rəy göndərməsinə imkan verən cədvəlləri və RLS siyasətlərini yaradır.
 3. Supabase Auth → URL Configuration bölməsində production Site URL-i `https://qonaqol-rosy.vercel.app` edin. Redirect URLs siyahısına `http://localhost:5173` və production ünvanını əlavə edin.
 4. Real istifadəçiləri qeydiyyata almamışdan əvvəl Auth bölməsində təsdiqlənmiş göndərən domeni və SMTP xidmətini qurun. API təsdiqlənmiş e-poçt hesabı tələb edir.
 5. Vercel layihəsində Production və Preview mühitlərinə bu environment dəyişənlərini əlavə edin:
