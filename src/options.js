@@ -1,5 +1,5 @@
 export const districts = [
-  'Abşeron','Ağcabədi','Ağdam','Ağdaş','Ağstafa','Ağsu','Astara','Babək','Balakən','Beyləqan','Bərdə','Biləsuvar','Cəbrayıl','Cəlilabad','Culfa','Daşkəsən','Füzuli','Gədəbəy','Goranboy','Göyçay','Göygöl','Hacıqabul','İmişli','İsmayıllı','Kəlbəcər','Kəngərli','Kürdəmir','Laçın','Lerik','Lənkəran','Masallı','Neftçala','Oğuz','Ordubad','Qax','Qazax','Qəbələ','Qobustan','Quba','Qubadlı','Qusar','Saatlı','Sabirabad','Sədərək','Salyan','Samux','Şabran','Şahbuz','Şəmkir','Şərur','Şuşa','Siyəzən','Tərtər','Tovuz','Ucar','Xaçmaz','Xızı','Xocalı','Xocavənd','Yardımlı','Yevlax','Zaqatala','Zəngilan','Zərdab'
+  'Abşeron','Ağcabədi','Ağdam','Ağdaş','Ağdərə','Ağstafa','Ağsu','Astara','Babək','Balakən','Beyləqan','Bərdə','Biləsuvar','Cəbrayıl','Cəlilabad','Culfa','Daşkəsən','Füzuli','Gədəbəy','Goranboy','Göyçay','Göygöl','Hacıqabul','İmişli','İsmayıllı','Kəlbəcər','Kəngərli','Kürdəmir','Laçın','Lerik','Lənkəran','Masallı','Neftçala','Oğuz','Ordubad','Qax','Qazax','Qəbələ','Qobustan','Quba','Qubadlı','Qusar','Saatlı','Sabirabad','Sədərək','Salyan','Samux','Şabran','Şahbuz','Şəmkir','Şərur','Şuşa','Siyəzən','Tərtər','Tovuz','Ucar','Xaçmaz','Xızı','Xocalı','Xocavənd','Yardımlı','Yevlax','Zaqatala','Zəngilan','Zərdab'
 ];
 
 export const cities = ['Bakı','Gəncə','Mingəçevir','Naftalan','Naxçıvan','Şəki','Şirvan','Sumqayıt','Xankəndi'];

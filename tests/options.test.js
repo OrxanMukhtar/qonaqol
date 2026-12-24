@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {districts,bakuDistricts,amenityGroups,amenities} from '../src/options.js';
 
 test('bütün inzibati rayonlar və Bakı şəhər rayonları təkrarsızdır',()=>{
-  assert.equal(districts.length,64);
-  assert.equal(new Set(districts).size,64);
+  assert.equal(districts.length,65);
+  assert.equal(new Set(districts).size,65);
+  assert.ok(districts.includes('Ağdərə'));
   assert.equal(bakuDistricts.length,12);
   assert.equal(new Set(bakuDistricts).size,12);
 });
