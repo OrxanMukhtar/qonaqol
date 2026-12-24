@@ -46,5 +46,5 @@ export default async function handler(req,res){
     const {error}=await db.from('catalog_listings').insert({id,owner_id:user.id,status:'pending',document});
     if(error)throw error;
     return json(res,201,{id,status:'pending',message:'Elan moderator yoxlamasına göndərildi.'});
-  }catch{console.error('Listing API failed');return json(res,503,{error:'Elan hazırda göndərilmədi. Bir az sonra yenidən cəhd edin.'})}
+  }catch(error){console.error('Listing API failed',error?.code||error?.name||'UnknownError',error?.message||'No details');return json(res,503,{error:'Elan hazırda göndərilmədi. Bir az sonra yenidən cəhd edin.'})}
 }

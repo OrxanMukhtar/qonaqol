@@ -16,6 +16,29 @@ CREATE INDEX IF NOT EXISTS catalog_listings_owner_idx ON catalog_listings(owner_
 ALTER TABLE catalog_listings ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT ON public.catalog_listings TO anon, authenticated;
 
+-- Moderators are explicitly provisioned by a project administrator in SQL.
+CREATE TABLE IF NOT EXISTS public.catalog_moderators (
+  user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.catalog_moderators ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.catalog_moderators TO authenticated;
+GRANT UPDATE (status, review_note) ON public.catalog_listings TO authenticated;
+
+DROP POLICY IF EXISTS "moderators can read their membership" ON public.catalog_moderators;
+CREATE POLICY "moderators can read their membership" ON public.catalog_moderators
+  FOR SELECT TO authenticated USING (user_id = auth.uid());
+DROP POLICY IF EXISTS "moderators read listings for review" ON public.catalog_listings;
+CREATE POLICY "moderators read listings for review" ON public.catalog_listings
+  FOR SELECT TO authenticated USING (EXISTS (
+    SELECT 1 FROM public.catalog_moderators m WHERE m.user_id = auth.uid()
+  ));
+DROP POLICY IF EXISTS "moderators review listings" ON public.catalog_listings;
+CREATE POLICY "moderators review listings" ON public.catalog_listings
+  FOR UPDATE TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.catalog_moderators m WHERE m.user_id = auth.uid()))
+  WITH CHECK (EXISTS (SELECT 1 FROM public.catalog_moderators m WHERE m.user_id = auth.uid()));
+
 DROP POLICY IF EXISTS "public reads approved listings and owners read their own" ON catalog_listings;
 CREATE POLICY "public reads approved listings and owners read their own" ON catalog_listings
   FOR SELECT TO anon, authenticated USING (status='approved' OR owner_id=auth.uid());

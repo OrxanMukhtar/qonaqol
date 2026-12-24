@@ -7,6 +7,7 @@
 - Vercel-dəki `/api/listings` endpoint-i Supabase hesabını təsdiqləyir və elanı PostgreSQL-ə `pending` statusu ilə yazır.
 - Sayt yalnız moderatorun təsdiqlədiyi elanları açıq kataloqda göstərir. Gözləyən elan ev sahibinin kabinetində və moderasiya cədvəlində görünür.
 - Zəng və WhatsApp əlaqəsi birbaşa qalır. Bu mərhələ elan qəbulu və moderasiya üçündür; onlayn rezervasiya/ödəniş və serverdə saxlanan qonaq rəyləri növbəti mərhələlərdir.
+- Elan moderasiyası yalnız `catalog_moderators` cədvəlində ayrıca səlahiyyət verilmiş hesabda saytdakı “Gözləyən elanlar” panelində açılır.
 
 ## Lazım olan xidmətləri qoşmaq
 
@@ -18,6 +19,18 @@
    - `SUPABASE_URL` və `SUPABASE_ANON_KEY`: serverdə hesabı yoxlamaq üçün.
    - `VITE_SUPABASE_URL` və `VITE_SUPABASE_ANON_KEY`: brauzerdə giriş və şəkil yükləmə üçün eyni layihə URL-i və public key.
 6. Layihə URL-i və public anon key-i müvafiq dörd Vercel dəyişəninə yazın (server və browser cütləri eyni dəyərlərdir). Eyni dəyərləri yerli, git-ə düşməyən `.env` faylında da yazın. `.env` və service-role key-i repoya göndərməyin. Vercel-də env dəyişənləri əlavə ediləndən sonra redeploy edin.
+
+## Moderatora giriş vermək
+
+`data/schema.sql`-i SQL Editor-da işlədikdən sonra istifadəçi saytda hesab yaradıb e-poçtunu təsdiqləsin. Sonra yalnız rəhbər kimi seçdiyiniz hesabı moderator cədvəlinə əlavə edin:
+
+```sql
+INSERT INTO public.catalog_moderators (user_id)
+SELECT id FROM auth.users WHERE lower(email)=lower('MODERATOR_EMAIL')
+ON CONFLICT (user_id) DO NOTHING;
+```
+
+`MODERATOR_EMAIL`-i təsdiqlənmiş QonaqOl hesabının e-poçtu ilə əvəz edin. Həmin hesab yenidən daxil olduqdan sonra baş menyuda “Gözləyən elanlar” görünür. Paneldə elan şəkli, təsviri, bölgəsi və qiyməti yoxlanır; “Təsdiqlə” kataloqa çıxarır, “Düzəliş üçün qaytar” səbəb qeydi ilə sahibin kabinetində göstərir. Moderator səlahiyyətini ləğv etmək üçün `DELETE FROM public.catalog_moderators WHERE user_id='USER_UUID';` işlədin.
 
 ## Moderasiya və elan yayımı
 
