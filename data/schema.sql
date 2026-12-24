@@ -14,6 +14,7 @@ ALTER TABLE catalog_listings ADD COLUMN IF NOT EXISTS review_note text;
 CREATE INDEX IF NOT EXISTS catalog_listings_public_idx ON catalog_listings(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS catalog_listings_owner_idx ON catalog_listings(owner_id, created_at DESC);
 ALTER TABLE catalog_listings ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT ON public.catalog_listings TO anon, authenticated;
 
 DROP POLICY IF EXISTS "public reads approved listings and owners read their own" ON catalog_listings;
 CREATE POLICY "public reads approved listings and owners read their own" ON catalog_listings
