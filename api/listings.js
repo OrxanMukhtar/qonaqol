@@ -1,17 +1,15 @@
-import {createClient} from '@supabase/supabase-js';
 import {randomUUID} from 'node:crypto';
-import {getPool} from '../lib/catalog.js';
+import {supabaseServer} from '../lib/catalog.js';
 import {districts,bakuDistricts,cities} from '../src/options.js';
 
 const json=(res,status,body)=>{res.setHeader('Cache-Control','no-store');return res.status(status).json(body)};
 function bearer(req){const value=req.headers?.authorization||'';return value.startsWith('Bearer ')?value.slice(7):''}
 async function identity(req){
-  const token=bearer(req),url=process.env.SUPABASE_URL,key=process.env.SUPABASE_ANON_KEY;
-  if(!token||!url||!key)return null;
-  const auth=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
-  const {data,error}=await auth.auth.getUser(token);
+  const token=bearer(req);if(!token||!process.env.SUPABASE_URL||!process.env.SUPABASE_ANON_KEY)return null;
+  const db=supabaseServer(token);
+  const {data,error}=await db.auth.getUser(token);
   if(error||!data.user||!data.user.email_confirmed_at)return null;
-  return data.user;
+  return {user:data.user,db};
 }
 function validListing(value,user){
   if(!value||typeof value!=='object')return 'Elan məlumatları düzgün deyil.';
@@ -28,22 +26,25 @@ function validListing(value,user){
 }
 export default async function handler(req,res){
   if(!['GET','POST'].includes(req.method))return json(res,405,{error:'Metod dəstəklənmir'});
-  if(!process.env.DATABASE_URL||!process.env.SUPABASE_URL||!process.env.SUPABASE_ANON_KEY)return json(res,503,{error:'Elan qəbulu üçün Supabase və verilənlər bazası hələ qoşulmayıb.'});
+  if(!process.env.SUPABASE_URL||!process.env.SUPABASE_ANON_KEY)return json(res,503,{error:'Elan qəbulu üçün Supabase hələ qoşulmayıb.'});
   try{
-    const user=await identity(req);if(!user)return json(res,401,{error:'Davam etmək üçün təsdiqlənmiş hesaba daxil olun.'});
+    const auth=await identity(req);if(!auth)return json(res,401,{error:'Davam etmək üçün təsdiqlənmiş hesaba daxil olun.'});
+    const {user,db}=auth;
     if(user.user_metadata?.role!=='host')return json(res,403,{error:'Elan göndərmək üçün ev sahibi hesabı tələb olunur.'});
-    const db=getPool();
     if(req.method==='GET'){
-      const {rows}=await db.query("SELECT id,status,created_at,review_note,document->>'title' AS title FROM catalog_listings WHERE owner_id=$1 ORDER BY created_at DESC",[user.id]);
-      return json(res,200,{items:rows});
+      const {data,error}=await db.from('catalog_listings').select('id,status,created_at,review_note,document').eq('owner_id',user.id).order('created_at',{ascending:false});
+      if(error)throw error;
+      return json(res,200,{items:(data||[]).map(row=>({id:row.id,status:row.status,created_at:row.created_at,review_note:row.review_note,title:row.document?.title||''}))});
     }
     const value=req.body;
     const issue=validListing(value,user);if(issue)return json(res,400,{error:issue});
-    const {rows:pending}=await db.query("SELECT count(*)::int AS total FROM catalog_listings WHERE owner_id=$1 AND status='pending'",[user.id]);
-    if(pending[0].total>=10)return json(res,429,{error:'Eyni anda ən çox 10 elan yoxlama gözləyə bilər.'});
+    const {count,error:countError}=await db.from('catalog_listings').select('id',{count:'exact',head:true}).eq('owner_id',user.id).eq('status','pending');
+    if(countError)throw countError;
+    if(count>=10)return json(res,429,{error:'Eyni anda ən çox 10 elan yoxlama gözləyə bilər.'});
     const id=randomUUID(),createdAt=new Date().toISOString();
     const document={id,title:value.title.trim(),region:value.region,type:value.type,description:value.description.trim(),basePrice:Number(value.basePrice),weekendPrice:Number(value.weekendPrice)||Math.round(Number(value.basePrice)*1.2),guests:Number(value.guests),driveHours:Number(value.driveHours)||0,tags:value.tags,images:value.images,customPrices:value.customPrices||{},bookedDates:[],lat:Number(value.lat),lng:Number(value.lng),phone:user.user_metadata?.phone||'',ownerId:user.id,createdAt,updatedAt:createdAt};
-    await db.query('INSERT INTO catalog_listings(id,owner_id,status,document) VALUES($1,$2,\'pending\',$3::jsonb)',[id,user.id,JSON.stringify(document)]);
+    const {error}=await db.from('catalog_listings').insert({id,owner_id:user.id,status:'pending',document});
+    if(error)throw error;
     return json(res,201,{id,status:'pending',message:'Elan moderator yoxlamasına göndərildi.'});
   }catch{console.error('Listing API failed');return json(res,503,{error:'Elan hazırda göndərilmədi. Bir az sonra yenidən cəhd edin.'})}
 }

@@ -10,15 +10,14 @@
 
 ## Lazım olan xidmətləri qoşmaq
 
-1. Supabase layihəsi yaradın. Azərbaycan üçün Frankfurt regionu münasib başlanğıc seçimidir. Layihə URL-i, anon/publishable key və pooled PostgreSQL connection string-i götürün.
-2. Supabase SQL Editor-da `data/schema.sql` faylını işə salın. Bu, əvvəlki elan cədvəlini yeniləyir, status və sahib sahələrini, şəkil bucket-ini və Storage qaydalarını yaradır.
+1. QonaqOl üçün mövcud Supabase layihəsindən istifadə edin. Layihə London (West Europe) regionundadır. Project URL və anon/publishable key-i götürün; ayrıca DB parolu tələb olunmur.
+2. Supabase SQL Editor-da `data/schema.sql` faylını işə salın. Bu, əvvəlki elan cədvəlini yeniləyir, status/sahib sahələrini, RLS qaydalarını, şəkil bucket-ini və Storage siyasətlərini yaradır.
 3. Supabase Auth → URL Configuration bölməsində production Site URL-i `https://qonaqol-rosy.vercel.app` edin. Redirect URLs siyahısına `http://localhost:5173` və production ünvanını əlavə edin.
 4. Real istifadəçiləri qeydiyyata almamışdan əvvəl Auth bölməsində təsdiqlənmiş göndərən domeni və SMTP xidmətini qurun. API təsdiqlənmiş e-poçt hesabı tələb edir.
 5. Vercel layihəsində Production və Preview mühitlərinə bu environment dəyişənlərini əlavə edin:
-   - `DATABASE_URL`: Supabase Connect panelindəki pooled Postgres URI; SSL parametrlərini saxlayın.
    - `SUPABASE_URL` və `SUPABASE_ANON_KEY`: serverdə hesabı yoxlamaq üçün.
    - `VITE_SUPABASE_URL` və `VITE_SUPABASE_ANON_KEY`: brauzerdə giriş və şəkil yükləmə üçün eyni layihə URL-i və public key.
-6. Eyni beş dəyəri yerli, git-ə düşməyən `.env` faylında da yazın. `.env` və service-role key-i repoya göndərməyin. Vercel-də env dəyişənləri əlavə ediləndən sonra redeploy edin.
+6. Layihə URL-i və public anon key-i müvafiq dörd Vercel dəyişəninə yazın (server və browser cütləri eyni dəyərlərdir). Eyni dəyərləri yerli, git-ə düşməyən `.env` faylında da yazın. `.env` və service-role key-i repoya göndərməyin. Vercel-də env dəyişənləri əlavə ediləndən sonra redeploy edin.
 
 ## Moderasiya və elan yayımı
 
@@ -42,4 +41,4 @@ Təsdiqlənən elan `/api/catalog` cavabına və ümumi xəritəyə çıxır. Ev
 
 ## Yerli işə salma
 
-`.env.example` faylını `.env` kimi köçürüb beş dəyəri doldurun, SQL sxemini tətbiq edin, sonra `npm install` və `npm run dev` işlədin.
+`.env.example` faylını `.env` kimi köçürüb Supabase URL və public key-i doldurun, SQL sxemini tətbiq edin, sonra `npm install` və `npm run dev` işlədin.

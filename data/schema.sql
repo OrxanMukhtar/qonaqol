@@ -15,6 +15,13 @@ CREATE INDEX IF NOT EXISTS catalog_listings_public_idx ON catalog_listings(statu
 CREATE INDEX IF NOT EXISTS catalog_listings_owner_idx ON catalog_listings(owner_id, created_at DESC);
 ALTER TABLE catalog_listings ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "public reads approved listings and owners read their own" ON catalog_listings;
+CREATE POLICY "public reads approved listings and owners read their own" ON catalog_listings
+  FOR SELECT TO anon, authenticated USING (status='approved' OR owner_id=auth.uid());
+DROP POLICY IF EXISTS "hosts submit pending listings" ON catalog_listings;
+CREATE POLICY "hosts submit pending listings" ON catalog_listings
+  FOR INSERT TO authenticated WITH CHECK (owner_id=auth.uid() AND status='pending' AND auth.jwt()->'user_metadata'->>'role'='host');
+
 -- Listing images are publicly viewable; only signed-in owners can add/remove files
 -- in their own folder. Supabase Auth is the source of auth.uid().
 INSERT INTO storage.buckets(id,name,public,file_size_limit,allowed_mime_types)

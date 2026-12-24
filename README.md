@@ -12,7 +12,7 @@ React/Vite elan kataloqu və Vercel API. Supabase Auth, Storage və PostgreSQL i
 
 ## Backend rejimi
 
-`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` və `DATABASE_URL` qurulduqda e-poçt təsdiqli hesab və pending elan qəbulu açılır. SQL sxemi `data/schema.sql` içindədir. Elanlar moderator təsdiqləyənədək kataloqda görünmür. Quraşdırma və yoxlama addımları [backend quraşdırma təlimatı](docs/backend-setup.md)-dədir.
+`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_URL` və `SUPABASE_ANON_KEY` qurulduqda e-poçt təsdiqli hesab və pending elan qəbulu açılır. SQL sxemi `data/schema.sql` içindədir. Elanlar moderator təsdiqləyənədək kataloqda görünmür. Quraşdırma və yoxlama addımları [backend quraşdırma təlimatı](docs/backend-setup.md)-dədir.
 
 ## Nümayiş rejimi
 
