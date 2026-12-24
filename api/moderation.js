@@ -13,14 +13,21 @@ async function moderator(req){
   return {db,user};
 }
 export default async function handler(req,res){
-  if(!['GET','POST'].includes(req.method))return reply(res,405,{error:'Metod dəstəklənmir'});
+  if(!['GET','POST','DELETE'].includes(req.method))return reply(res,405,{error:'Metod dəstəklənmir'});
   try{
     const auth=await moderator(req);
     if(!auth)return reply(res,403,{error:'Bu bölmə yalnız səlahiyyətli moderator üçündür.'});
     if(req.method==='GET'){
-      const {data,error}=await auth.db.from('catalog_listings').select('id,owner_id,status,created_at,document').eq('status','pending').order('created_at',{ascending:true});
+      let query=auth.db.from('catalog_listings').select('id,owner_id,status,created_at,document').order('created_at',{ascending:true});
+      if(req.query?.all!=='1')query=query.eq('status','pending');
+      const {data,error}=await query;
       if(error)throw error;
       return reply(res,200,{items:(data||[]).map(row=>({id:row.id,owner_id:row.owner_id,created_at:row.created_at,...row.document}))});
+    }
+    if(req.method==='DELETE'){
+      const id=String(req.body?.id||'');if(!id)return reply(res,400,{error:'Elan seçilməyib'});
+      const {data,error}=await auth.db.from('catalog_listings').delete().eq('id',id).select('id').maybeSingle();
+      if(error)throw error;if(!data)return reply(res,404,{error:'Elan tapılmadı'});return reply(res,200,{ok:true});
     }
     const {id,status,note=''}=req.body||{};
     if(typeof id!=='string'||!['approved','rejected'].includes(status)||typeof note!=='string'||note.length>1000)return reply(res,400,{error:'Qərar məlumatları düzgün deyil.'});

@@ -19,6 +19,7 @@ export async function submitListing(home){
   try{
     const images=[];
     for(const [index,dataUrl] of (home.images||[]).entries()){
+      if(typeof dataUrl==='string'&&dataUrl.startsWith(`${url}/storage/v1/object/public/listing-photos/`)){images.push(dataUrl);continue}
       const response=await fetch(dataUrl);const blob=await response.blob();
       const path=`${session.user.id}/${crypto.randomUUID()}.jpg`;
       const {error}=await supabase.storage.from('listing-photos').upload(path,blob,{contentType:'image/jpeg',upsert:false});
@@ -26,7 +27,7 @@ export async function submitListing(home){
       uploaded.push(path);
       images.push(supabase.storage.from('listing-photos').getPublicUrl(path).data.publicUrl);
     }
-    const response=await fetch('/api/listings',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({...home,images})});
+    const response=await fetch('/api/listings',{method:home.editing?'PATCH':'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({...home,images})});
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(result.error||'Elan göndərilmədi.');
     return result;
