@@ -4,3 +4,4 @@
 .amenities{border:1px solid #dbe5dd;border-radius:12px;display:flex;flex-wrap:wrap;gap:10px}.amenities label{display:flex;flex-direction:row;align-items:center}.amenities input{width:auto}
 
 @media(max-width:760px){header{height:auto;min-height:58px;flex-wrap:wrap;padding:8px 12px;gap:6px}header nav{flex-wrap:wrap;justify-content:flex-end}header nav button{font-size:12px;padding:6px 8px}.short-input{width:calc(50% - 5px)}.toolbar>div{flex-wrap:wrap}.compare-float{bottom:10px;right:10px}}
+.map-popup{display:grid;gap:7px;min-width:150px}.map-popup button{padding:6px 9px;border-radius:8px;background:#176b50;color:#fff;font-weight:650}.leaflet-popup-content{margin:12px}
