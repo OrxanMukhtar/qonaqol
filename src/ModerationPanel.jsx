@@ -9,11 +9,11 @@ export default function ModerationPanel({onClose}){
     catch(loadError){setError(loadError.message||'Elanlar yüklənmədi.')}
   }
   useEffect(()=>{load()},[]);
-  async function remove(item){if(!confirm('Elanı moderator kimi silmək istəyirsiniz?'))return;setBusy(item.id);setError('');try{const {data}=await supabase.auth.getSession();const response=await fetch('/api/moderation',{method:'DELETE',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({id:item.id})});const result=await response.json();if(!response.ok)throw Error(result.error||'Elan silinmədi.');setItems(current=>current.map(row=>row.id===item.id?{...row,status}:row))}catch(error){setError(error.message||'Elan silinmədi.')}finally{setBusy('')}}
+  async function remove(item){if(!confirm('Elanı moderator kimi silmək istəyirsiniz?'))return;setBusy(item.id);setError('');try{const {data}=await supabase.auth.getSession();const response=await fetch('/api/moderation',{method:'DELETE',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({id:item.id})});const result=await response.json();if(!response.ok)throw Error(result.error||'Elan silinmədi.');setItems(current=>current.filter(row=>row.id!==item.id))}catch(error){setError(error.message||'Elan silinmədi.')}finally{setBusy('')}}
   async function decide(item,status){
     if(status==='rejected'&&!notes[item.id]?.trim()){setError('Rədd edəndə düzəldilməli hissəni yazın.');return}
     setBusy(item.id);setError('');
-    try{const {data}=await supabase.auth.getSession();const response=await fetch('/api/moderation',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({id:item.id,status,note:notes[item.id]||''})});const result=await response.json();if(!response.ok)throw new Error(result.error||'Qərar saxlanmadı.');setItems(current=>current.filter(row=>row.id!==item.id))}
+    try{const {data}=await supabase.auth.getSession();const response=await fetch('/api/moderation',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({id:item.id,status,note:notes[item.id]||''})});const result=await response.json();if(!response.ok)throw new Error(result.error||'Qərar saxlanmadı.');setItems(current=>current.map(row=>row.id===item.id?{...row,status,review_note:status==='rejected'?notes[item.id]:null}:row))}
     catch(actionError){setError(actionError.message||'Qərar saxlanmadı.')}
     finally{setBusy('')}
   }

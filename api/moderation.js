@@ -22,7 +22,7 @@ export default async function handler(req,res){
       if(req.query?.all!=='1')query=query.eq('status','pending');
       const {data,error}=await query;
       if(error)throw error;
-      return reply(res,200,{items:(data||[]).map(row=>({id:row.id,owner_id:row.owner_id,created_at:row.created_at,...row.document}))});
+      return reply(res,200,{items:(data||[]).map(row=>({...row.document,id:row.id,owner_id:row.owner_id,status:row.status,created_at:row.created_at}))});
     }
     if(req.method==='DELETE'){
       const id=String(req.body?.id||'');if(!id)return reply(res,400,{error:'Elan seçilməyib'});
