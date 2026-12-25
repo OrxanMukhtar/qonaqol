@@ -9,7 +9,7 @@ export const supabasePublicUrl=url||'';
 export function profileFromUser(user){
   if(!user)return null;
   const metadata=user.user_metadata||{};
-  return {id:user.id,name:metadata.full_name||user.email||'QonaqOl istifadəçisi',phone:metadata.phone||'',role:metadata.role==='host'?'host':'guest',email:user.email};
+  return {id:user.id,name:metadata.full_name||user.email||'QonaqOl istifadəçisi',phone:metadata.phone||'',role:metadata.role==='host'?'host':'guest',email:user.email,backend:true};
 }
 
 export async function submitListing(home){

@@ -47,7 +47,8 @@ export default async function handler(req,res){
       if(readError)throw readError;if(!existing)return json(res,404,{error:'Elan tapılmadı'});
       const issue=validListing(req.body,user);if(issue)return json(res,400,{error:issue});
       const value=req.body, document={...existing.document,title:value.title.trim(),region:value.region,type:value.type,description:value.description.trim(),basePrice:Number(value.basePrice),weekendPrice:Number(value.weekendPrice)||Math.round(Number(value.basePrice)*1.2),guests:Number(value.guests),driveHours:Number(value.driveHours)||0,tags:value.tags,images:value.images,customPrices:value.customPrices||{},bookedDates:Array.isArray(value.bookedDates)?value.bookedDates:[],lat:Number(value.lat),lng:Number(value.lng),updatedAt:new Date().toISOString()};
-      const {error}=await db.from('catalog_listings').update({document}).eq('id',listingId).eq('owner_id',user.id);if(error)throw error;return json(res,200,{id:listingId,status:existing.status,message:'Elan məlumatları yeniləndi.'});
+      const status=existing.status==='rejected'?'pending':existing.status;
+      const {error}=await db.from('catalog_listings').update({document,status,review_note:status==='pending'?null:undefined}).eq('id',listingId).eq('owner_id',user.id);if(error)throw error;return json(res,200,{id:listingId,status,message:existing.status==='rejected'?'Düzəliş moderatora yenidən göndərildi.':'Elan məlumatları yeniləndi.'});
     }
     const value=req.body;
     const issue=validListing(value,user);if(issue)return json(res,400,{error:issue});
